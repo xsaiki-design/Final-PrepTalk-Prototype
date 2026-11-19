@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PrepTalk</title>
+<meta name="description" content="PrepTalk: a presentation practice app prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Instrument+Serif&display=swap">
+</head>
+<body>
+<div class="wrap">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span><svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1 4a10 10 0 0 1 14 0M3.5 6.6a6.5 6.5 0 0 1 9 0M6 9.2a3 3 0 0 1 4 0"/></svg> 100%</span></div>
+    <main class="screen" id="screen"></main>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <nav class="tabs" id="tabs" aria-label="Main"></nav>
+    <div id="modal"></div>
+  </div>
+
+  <aside>
+    <span class="eyebrow">Studio 2a · Click-through prototype</span>
+    <h1 data-test-trigger>PrepTalk</h1>
+    <p class="lede">A presentation helper for beginners: choose the kind of talk, rehearse it out loud, and read where to improve before you walk in.</p>
+    <p class="small">Every screen from the paper sketches, wired together. Nothing is recorded, analysed or saved: scores, sessions and badges are sample data, and everything resets when you reload.</p>
+    <div class="map">
+      <div><span class="eyebrow">Start</span><span class="jumps"><button data-jump="home">Home</button><button data-jump="history">Practice history</button><button data-jump="session">A past session</button></span></div>
+      <div><span class="eyebrow">Practise</span><span class="jumps"><button data-jump="choose">Choose type</button><button data-jump="practice">Recorder</button></span></div>
+      <div><span class="eyebrow">Results</span><span class="jumps"><button data-jump="results:research">Research</button><button data-jump="results:pitch">Pitch</button><button data-jump="results:demo">Demo</button></span></div>
+      <div><span class="eyebrow">Achievements</span><span class="jumps"><button data-jump="achievements">Levels and badges</button><button data-jump="badge:hattrick">A badge</button></span></div>
+      <div><span class="eyebrow">You</span><span class="jumps"><button data-jump="progress">Progress</button><button data-jump="profile">Profile</button><button data-jump="reminders">Reminders</button><button data-jump="avatar">Avatar</button></span></div>
+    </div>
+  </aside>
+</div>
+<script type="module" src="/src/app/main.js"></script>
+</body>
+</html>
