@@ -1,20 +1,31 @@
-// Testing mode: the setup dialog, the task banner and the tap and navigation capture.
-// Loaded only when a facilitator opens testing mode (or a session is being resumed).
+// Testing mode: the setup dialog, the task banner, the tap and navigation capture,
+// and the PDF report when a session ends. Loaded only when testing mode is opened
+// (or a running session is resumed after a refresh).
 import './testing.css';
 import { hooks } from './hooks.js';
 import { storage as getStorage } from './storage.js';
 import { createLogger, validateSetup } from './logger.js';
-import { TASKS, TESTING_OPTIONS, taskById } from './tasks.js';
-import { isConfigured } from './config.js';
+import { TASKS, TESTING_OPTIONS } from './tasks.js';
 
 const storage = getStorage();
 const logger = createLogger({ storage, getScreen: () => safeState().screen });
-const DASHBOARD_URL = '/admin/tests/';
 let installed = false, banner = null, dialog = null, capTimer = null, taskEvents = [];
 
 function safeState() { try { return hooks.state() || {}; } catch { return {}; } }
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const fmtDate = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+// ---------- report ----------
+async function downloadReport(sessionId) {
+  try {
+    const saved = storage.getSession(sessionId);
+    if (!saved?.session) return false;
+    const { downloadReport: save } = await import('./report.js');
+    save(saved.session, saved.events);
+    return true;
+  } catch (e) { console.warn('[testing] could not make the PDF report', e); return false; }
+}
 
 // ---------- instrumentation ----------
 const INTERACTIVE = 'button, a[href], input, select, textarea, label, [role=button], [role=link], [role=tab], [role=switch], [role=checkbox]';
@@ -65,7 +76,6 @@ function install() {
   installed = true;
   document.addEventListener('click', onClick, true);
   window.addEventListener('popstate', () => logger.log('back', { detail: 'browser back' }));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') storage.flush(); });
   hooks.nav = (from, to) => { logger.log('nav', { detail: `${from} → ${to}`, screen: to }); renderBanner(); };
   hooks.event = (type, fields = {}) => logger.log(type, fields);
 }
@@ -119,34 +129,21 @@ function onBannerClick(e) {
     case 'start': taskEvents = []; logger.startTask(task.id); break;
     case 'done': logger.completeTask(auto()); taskEvents = []; break;
     case 'skip': logger.abandonTask(auto()); taskEvents = []; break;
+    case 'again': downloadReport(banner.dataset.session); return;
     case 'close': banner.remove(); banner = null; return;
   }
   renderBanner();
 }
 
+// After the last task: end the session and download its report.
 async function finishAll() {
   banner.dataset.finished = '1';
-  banner.innerHTML = `<p class="tm-text"><b>All tasks complete.</b> Please let the facilitator know.</p><p class="tm-sync" data-sync></p>`;
-  const stop = watchSync(banner.querySelector('[data-sync]'), () => {
-    if (!banner) return;
-    if (!banner.querySelector('[data-t=close]')) banner.insertAdjacentHTML('beforeend', '<div class="tm-row"><button class="tm-btn" data-t="close">Close</button></div>');
-  });
-  await logger.endSession();
-  storage.stopSync();
-  // Keep retrying until everything is uploaded, even after testing mode ends.
-  const retry = setInterval(() => { if (storage.status().synced) { clearInterval(retry); stop(); } else storage.retryNow(); }, 10000);
-}
-
-// ---------- sync status ----------
-function syncText(s) {
-  if (!isConfigured()) s = { ...s, configured: false };
-  if (s.synced) return s.configured === false ? 'Nothing waiting. (Upload is not set up, so data stays on this device.)' : 'All data synced ✓';
-  const n = s.pendingEvents + s.pendingSessions;
-  if (s.configured === false) return `${n} item${n == 1 ? '' : 's'} saved on this device. Upload is not set up (missing Supabase settings).`;
-  return `${n} item${n == 1 ? '' : 's'} waiting to upload${s.syncing ? '…' : s.lastError ? ' (last try failed, retrying)' : ''}`;
-}
-function watchSync(node, onSynced) {
-  return storage.subscribe((s) => { node.textContent = syncText(s); node.dataset.ok = s.synced ? '1' : '0'; if (s.synced) onSynced?.(); });
+  const id = logger.endSession();
+  banner.dataset.session = id || '';
+  banner.innerHTML = `<p class="tm-text"><b>All tasks complete.</b> Please let the facilitator know.</p><p class="tm-sync" role="status">Making the report…</p>`;
+  const ok = id && (await downloadReport(id));
+  banner.querySelector('.tm-sync').textContent = ok ? 'The PDF of results has downloaded. It is also saved under "Enter testing mode".' : 'The PDF could not be made. Try the button below.';
+  banner.insertAdjacentHTML('beforeend', `<div class="tm-row">${id ? '<button class="tm-btn tm-primary" data-t="again">Download PDF</button>' : ''}<button class="tm-btn" data-t="close">Close</button></div>`);
 }
 
 // ---------- setup dialog ----------
@@ -155,37 +152,57 @@ export function openSetup() {
     install();
     dialog?.remove();
     const a = logger.get();
+    const past = storage.listSessions();
     dialog = el(`<div class="tm-scrim" data-test-ignore><form class="tm-dialog" role="dialog" aria-modal="true" aria-labelledby="tmTitle" novalidate>
       <div class="tm-head"><h2 id="tmTitle">Usability testing</h2><button type="button" class="tm-link" data-t="dismiss">Close</button></div>
-      ${a ? `<p>Session <b>${esc(a.sessionName)}</b> (${esc(a.participantId)}) is running, on task ${Math.min(a.taskIndex + 1, TASKS.length)} of ${TASKS.length}.</p>
-        <button type="button" class="tm-btn" data-t="end">End this session now</button>`
-      : `<label>Session name<input name="sessionName" maxlength="120" required placeholder="e.g. P03 - in person - Nov 21" autocomplete="off"></label>
-        <label>Participant ID<input name="participantId" maxlength="5" required placeholder="P03" autocomplete="off" autocapitalize="characters"></label>
+      ${a ? `<p>The run <b>${esc(a.sessionName)}</b> is in progress, on task ${Math.min(a.taskIndex + 1, TASKS.length)} of ${TASKS.length}.</p>
+        <button type="button" class="tm-btn" data-t="end">End this run now and download its PDF</button>`
+      : `<label>Run name<input name="sessionName" maxlength="120" required placeholder="Anything you like, e.g. Pilot 2 - library" autocomplete="off"></label>
+        <label>Participant (optional)<input name="participantId" maxlength="20" placeholder="e.g. P03" autocomplete="off"></label>
         <label>Facilitator notes (optional)<textarea name="notes" rows="3" maxlength="5000"></textarea></label>
-        <p class="tm-warn">Don't enter participant names. Use IDs only.</p>
+        <p class="tm-warn">Don't enter participant names. Use a code like P03.</p>
         <p class="tm-error" role="alert" hidden></p>
-        <button type="submit" class="tm-btn tm-primary">Start session</button>`}
-      <div class="tm-foot">
-        <p class="tm-sync" data-sync></p>
-        <div class="tm-row"><button type="button" class="tm-btn" data-t="retry">Retry now</button><button type="button" class="tm-btn" data-t="backup">Download local backup (JSON)</button></div>
-        <a class="tm-link" href="${DASHBOARD_URL}" target="_blank" rel="noopener">Open the admin dashboard</a>
-        ${isConfigured() ? '' : '<p class="tm-warn">Supabase settings are missing in this build, so sessions are kept on this device only. Use the backup to move them.</p>'}
-      </div></form></div>`);
+        <button type="submit" class="tm-btn tm-primary">Start run</button>
+        <p class="tm-sync">When the last task is done, the PDF of results downloads and the run is saved below with its completion time.</p>`}
+      ${past.length ? `<div class="tm-foot"><h3>Saved runs on this device (${past.length})</h3>
+        <ul class="tm-list">${past.map(({ session: s }) => `<li data-run="${esc(s.id)}"><span class="tm-run"><b>${esc(s.session_name)}</b>
+            <span class="tm-sync">${s.completed_at ? `Completed ${esc(fmtDate(s.completed_at))}` : `Not finished · started ${esc(fmtDate(s.started_at))}`}${s.participant_id ? ` · ${esc(s.participant_id)}` : ''}</span></span>
+          <span class="tm-row"><button type="button" class="tm-btn tm-primary" data-t="pdf" data-id="${esc(s.id)}">Download PDF</button><button type="button" class="tm-btn" data-t="rename" data-id="${esc(s.id)}">Rename</button></span></li>`).join('')}</ul>
+        <button type="button" class="tm-link" data-t="clear">Delete all saved runs from this device</button></div>` : ''}
+      </form></div>`);
     document.body.appendChild(dialog);
-    const stop = watchSync(dialog.querySelector('[data-sync]'));
-    const close = () => { stop(); dialog?.remove(); dialog = null; };
+    const close = () => { dialog?.remove(); dialog = null; };
     dialog.addEventListener('click', (e) => {
-      const t = e.target.closest('[data-t]')?.dataset.t;
+      const btn = e.target.closest('[data-t]'), t = btn?.dataset.t;
       if (e.target === dialog || t === 'dismiss') close();
-      else if (t === 'retry') storage.retryNow();
-      else if (t === 'backup') downloadBackup();
-      else if (t === 'end') { logger.endSession().then(() => { close(); renderBanner(); }); }
+      else if (t === 'pdf') downloadReport(btn.dataset.id);
+      else if (t === 'rename') {
+        const li = btn.closest('li'), s = storage.getSession(btn.dataset.id)?.session;
+        li.querySelector('.tm-run').outerHTML = `<label class="tm-run">Run name<input data-rename="${esc(s.id)}" maxlength="120" value="${esc(s.session_name)}"></label>`;
+        btn.dataset.t = 'save-name'; btn.textContent = 'Save name';
+        li.querySelector('[data-rename]').select();
+      } else if (t === 'save-name') saveName(btn.dataset.id);
+      else if (t === 'end') {
+        const id = logger.endSession(); close(); renderBanner();
+        if (id) downloadReport(id);
+      } else if (t === 'clear') {
+        if (btn.dataset.sure) { storage.clear(); openSetup(); }
+        else { btn.dataset.sure = '1'; btn.textContent = 'Press again to delete every saved run on this device'; }
+      }
     });
-    dialog.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    const saveName = (id) => {
+      const v = dialog.querySelector(`[data-rename="${CSS.escape(id)}"]`)?.value.trim();
+      if (v) storage.updateSession(id, { session_name: v.slice(0, 120) });
+      openSetup();
+    };
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') close();
+      if (e.key === 'Enter' && e.target.dataset.rename) { e.preventDefault(); saveName(e.target.dataset.rename); }
+    });
     dialog.querySelector('form').addEventListener('submit', (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
-      const input = { sessionName: f.get('sessionName'), participantId: String(f.get('participantId') || '').toUpperCase(), notes: f.get('notes') };
+      const input = { sessionName: f.get('sessionName'), participantId: f.get('participantId'), notes: f.get('notes') };
       const problem = validateSetup(input);
       const err = dialog.querySelector('.tm-error');
       if (problem) { err.textContent = problem; err.hidden = false; return; }
@@ -201,26 +218,9 @@ export function openSetup() {
 
 export function resume() {
   try {
-    if (!logger.isActive()) {
-      // No session running, only leftover data: upload it quietly, then stop.
-      storage.startSync();
-      const stop = storage.subscribe((s) => { if (s.synced) { storage.stopSync(); setTimeout(() => stop()); } });
-      return;
-    }
+    if (!logger.isActive()) return;
     install();
-    storage.startSync();
     logger.log('nav', { detail: 'page reloaded' });
     renderBanner();
   } catch (e) { console.warn('[testing] could not resume', e); }
-}
-
-function downloadBackup() {
-  try {
-    const blob = new Blob([JSON.stringify(storage.localBackup(), null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `preptalk_local_backup_${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  } catch (e) { console.warn('[testing] backup failed', e); }
 }

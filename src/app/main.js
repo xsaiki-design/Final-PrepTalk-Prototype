@@ -188,7 +188,7 @@ const screens={
   const first=!S.entered;S.entered=true;
   return `<div class="hero">
     <div class="head"><span class="eyebrow${first?' fade':''}">Welcome back, ${esc(S.name.split(' ')[0])}</span>
-     <h1 data-test-trigger>${first?'<span class="rise"><span>Ready to</span></span><span class="rise"><span>rehearse?</span></span>':'Ready to rehearse?'}</h1></div>
+     <h1>${first?'<span class="rise"><span>Ready to</span></span><span class="rise"><span>rehearse?</span></span>':'Ready to rehearse?'}</h1></div>
     <div class="stat${first?' fade':''}"><span class="num big">${S.streak}</span><span class="small">day streak</span></div></div>
    <div class="${first?'fade':''}">${xpBlock()}</div>
    <button class="btn primary" data-go="choose" data-testid="start-practice">${I(P.mic)}Start practice</button>
