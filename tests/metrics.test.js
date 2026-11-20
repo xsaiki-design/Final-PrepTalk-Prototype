@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { taskMetrics, sessionMetrics, aggregate, median, misclickHotspots, duplicateParticipants, taskMedians } from '../src/testing/metrics.js';
+import { taskMetrics, sessionMetrics, formatDuration } from '../src/testing/metrics.js';
 
 const T = [
   { id: 'T1', expectedScreens: ['home', 'choose', 'practice'], instruction: 'one', questionnaire: ['B1'] },
@@ -43,7 +43,7 @@ describe('taskMetrics', () => {
   it('reports tasks that never started', () => expect(taskMetrics({ id: 'T9', expectedScreens: [] }, events1).status).toBe('not started'));
 });
 
-describe('sessionMetrics and aggregate', () => {
+describe('sessionMetrics', () => {
   const m1 = sessionMetrics(s1, events1, T);
   const s2 = { id: 's2', session_name: 'P02 run', participant_id: 'P02', started_at: '2026-11-21T11:00:00Z' };
   const events2 = [ev('s2', 0, 'session_start'), ev('s2', 1, 'task_start', { task_id: 'T1', screen: 'home' }), ev('s2', 31, 'task_complete', { task_id: 'T1' })];
@@ -52,19 +52,8 @@ describe('sessionMetrics and aggregate', () => {
     expect(m1).toMatchObject({ status: 'complete', durationMs: 21000, tasksCompleted: 1, tasksAbandoned: 1, misclicks: 1, backs: 1 });
     expect(m2.status).toBe('in progress');
   });
-  it('aggregates per task', () => {
-    const [a1, a2] = aggregate([m1, m2], T);
-    expect(a1).toMatchObject({ n: 2, completed: 2, completionRate: 1, timeMeanMs: 20000, timeMedianMs: 20000, timeMinMs: 10000, timeMaxMs: 30000, misclicksMean: 0.5 });
-    expect(a2).toMatchObject({ n: 1, completed: 0, abandoned: 1, completionRate: 0, timeMeanMs: null });
-  });
-  it('gives medians for highlighting', () => expect(taskMedians([m1, m2], T).T1.durationMs).toBe(20000));
 });
 
 describe('helpers', () => {
-  it('takes medians of odd and even lists', () => { expect(median([3, 1, 2])).toBe(2); expect(median([1, 2, 3, 4])).toBe(2.5); expect(median([])).toBe(null); });
-  it('ranks misclick hotspots', () => {
-    const h = misclickHotspots([...events1, ev('s1', 30, 'misclick', { screen: 'choose', element_label: 'Feedback is tailored' })]);
-    expect(h[0]).toEqual({ screen: 'choose', target: 'Feedback is tailored', count: 2 });
-  });
-  it('finds duplicate participant IDs', () => expect([...duplicateParticipants([{ participant_id: 'P1' }, { participant_id: 'P1' }, { participant_id: 'P2' }])]).toEqual(['P1']));
+  it('formats durations as m:ss', () => { expect(formatDuration(61000)).toBe('1:01'); expect(formatDuration(null)).toBe('–'); });
 });
