@@ -24,4 +24,7 @@
 .tm-dialog input:focus,.tm-dialog textarea:focus{outline:2px solid #BFD4FF;outline-offset:0}
 .tm-warn{color:#E8C77A}
 .tm-error{color:#FFB4A8}
+.tm-dialog h3{margin:0;font-size:13px;color:#DADCDE}
+.tm-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto}
+.tm-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid #45484C}
 .tm-foot{display:flex;flex-direction:column;gap:8px;border-top:1px solid #45484C;padding-top:12px}
