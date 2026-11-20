@@ -17,6 +17,8 @@ describe('device storage', () => {
     const s = createStorage({ store: memStore() });
     s.createSession(session('old', '2026-01-01T00:00:00Z')); s.createSession(session('new', '2026-02-01T00:00:00Z'));
     s.updateLocalNotes('old', 'note');
+    s.updateSession('new', { session_name: 'Renamed run', completed_at: '2026-02-01T00:30:00Z' });
+    expect(s.getSession('new').session).toMatchObject({ session_name: 'Renamed run', completed_at: '2026-02-01T00:30:00Z' });
     expect(s.listSessions().map((x) => x.session.id)).toEqual(['new', 'old']);
     expect(s.getSession('old').session.facilitator_notes).toBe('note');
     s.clear();

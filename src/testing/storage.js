@@ -14,7 +14,8 @@ export function createStorage({ store = safeStore() } = {}) {
       for (const r of rows) (all[r.session_id] ||= { session: null, events: [] }).events.push(r);
       write(all);
     },
-    updateLocalNotes(id, notes) { const all = read(); if (all[id]?.session) { all[id].session.facilitator_notes = notes; write(all); } },
+    updateSession(id, fields) { const all = read(); if (all[id]?.session) { Object.assign(all[id].session, fields); write(all); } },
+    updateLocalNotes(id, notes) { this.updateSession(id, { facilitator_notes: notes }); },
     getSession: (id) => read()[id] || null,
     // Newest first.
     listSessions: () => Object.values(read()).filter((x) => x.session).sort((a, b) => (a.session.started_at < b.session.started_at ? 1 : -1)),

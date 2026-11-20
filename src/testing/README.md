@@ -2,7 +2,7 @@
 
 PrepTalk has a **testing mode** that logs what a participant does during a usability test. When the last task is done, it **downloads a PDF report** of the session on the testing device. Nothing is uploaded and there is no database or server: everything stays in the browser on that device.
 
-- Participants are identified only by an ID such as `P03` and a session name. No names or personal details are collected.
+- Each run gets whatever name you like, plus an optional participant code such as `P03`. Don't use participants' real names.
 - Testing mode doesn't change the app, apart from a small grey task banner while a session runs.
 - Typed text and practice recordings are never logged, only taps, navigation and the events listed below.
 
@@ -12,10 +12,10 @@ PrepTalk has a **testing mode** that logs what a participant does during a usabi
 
 1. Open the app on the test device and press **Enter testing mode**. It's under the description, to the left of the phone on a laptop, or below the app on a phone.
 2. Fill in the setup dialog:
-   - **Session name**, for example `P03 - in person - Nov 21`. It appears on the report.
-   - **Participant ID**: `P` plus 1 to 4 digits.
-   - **Facilitator notes**, optional.
-3. Press **Start session**. The app returns to Home and the grey banner shows Task 1.
+   - **Run name**: anything you like, for example `Pilot 2 - library`. It appears on the PDF and in its file name, and you can rename the run later.
+   - **Participant** (optional): a code such as `P03`.
+   - **Facilitator notes** (optional).
+3. Press **Start run**. The app returns to Home and the grey banner shows Task 1.
 
 **During the session**
 
@@ -26,16 +26,17 @@ PrepTalk has a **testing mode** that logs what a participant does during a usabi
 
 **After the last task**
 
-- The banner says "All tasks complete. Please let the facilitator know." and the PDF report downloads automatically, named like `preptalk_test_P03_2026-11-21.pdf`.
-- **Download report again** in the banner saves another copy.
-- To stop early, open **Enter testing mode** and choose **End this session now and download its report**.
-- Every session finished on the device is listed under **Reports on this device** in the setup dialog, each with a **PDF** button. **Delete these sessions from this device** clears the list (press it twice).
+- The banner says "All tasks complete. Please let the facilitator know." The PDF of results downloads automatically, and the run is saved with the date and time it was completed.
+- The PDF is named after the run and its completion time, like `PrepTalk - Pilot 2 - library - 2026-11-21 1542.pdf`. Characters a browser won't allow in a file name are dropped there; the PDF itself keeps the full name.
+- **Download PDF** in the banner saves another copy.
+- To stop early, open **Enter testing mode** and choose **End this run now and download its PDF**.
+- **Enter testing mode** also lists **Saved runs on this device**, newest first. Each shows its name and when it was completed (or "Not finished"), with **Download PDF** and **Rename** buttons. Press **Delete all saved runs from this device** twice to clear the list.
 
-Sessions are kept in that browser's storage, so use the same browser on the same device to download a report again. Clearing the browser's site data removes them.
+Runs are kept in that browser's storage, so use the same browser on the same device to download them again. Clearing the browser's site data removes them.
 
 ## What's in the report
 
-1. **Session:** name, participant, start time, duration, status, task totals, misclicks, back presses, device, app version and notes.
+1. **Session:** run name, participant, start and completion date and time, duration, status, task totals, misclicks, back presses, device, app version and notes.
 2. **Tasks:** one row per task with its status, time, taps, misclicks, back presses, off-path moves and the app's auto-detected result.
 3. **Screen path per task:** the screens visited during each task, with off-path screens marked `*`.
 4. **How these numbers are measured:** the definitions below.
@@ -74,7 +75,7 @@ Combining sessions (means, medians, completion rates across participants) is don
 
 | Event | When |
 |---|---|
-| `session_start`, `session_end` | Session started; last task finished, or ended early |
+| `session_start`, `session_end` | Run started; last task finished, or ended early (the end time is saved as the run's completion time) |
 | `task_start`, `task_complete`, `task_abandon` | Start task; I'm done; I'm stuck, skip (detail: `auto_success=true/false`) |
 | `tap`, `misclick` | Any tap outside the banner and the testing button (see definitions) |
 | `nav` | Every screen change (detail: `from → to`). A `page reloaded` marker is also logged; it isn't counted as navigation. |

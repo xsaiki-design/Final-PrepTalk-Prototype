@@ -7,6 +7,7 @@ import { sessionMetrics, formatDuration } from './metrics.js';
 const FOREST = [31, 61, 51], TERRA = [169, 74, 46], INK = [31, 42, 36], MUTE = [95, 95, 88], LINE = [214, 208, 196], SUNK = [239, 234, 224];
 
 // The built-in PDF font covers Western European text only; swap the few symbols the app uses.
+const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const pdfText = (v) => String(v ?? '').replace(/→/g, '->').replace(/✓/g, 'v').replace(/[^\x00-\xFF‘’“”–—…•€]/g, '?');
 
 export function buildReport(session, events) {
@@ -37,15 +38,15 @@ export function buildReport(session, events) {
   doc.text('PrepTalk usability test', M, y + 8);
   y += 22;
   doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...MUTE);
-  doc.text(pdfText(`${session.session_name} · Participant ${session.participant_id}`), M, y);
+  doc.text(pdfText([session.session_name, session.participant_id && `Participant ${session.participant_id}`, session.completed_at && `Completed ${when(session.completed_at)}`].filter(Boolean).join(' · ')), M, y);
   doc.setDrawColor(...FOREST).setLineWidth(1.2).line(M, y + 10, W - M, y + 10);
   y += 30;
 
   heading('Session');
   table({
     body: [
-      ['Session name', session.session_name], ['Participant', session.participant_id],
-      ['Started', new Date(session.started_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })],
+      ['Run name', session.session_name], ['Participant', session.participant_id || '–'],
+      ['Started', when(session.started_at)], ['Completed', session.completed_at ? when(session.completed_at) : 'Not finished'],
       ['Duration', formatDuration(m.durationMs)], ['Status', m.status],
       ['Tasks', `${m.tasksCompleted} completed, ${m.tasksAbandoned} abandoned, of ${TASKS.length}`],
       ['Misclicks (all tasks)', m.misclicks], ['Back presses (all tasks)', m.backs],
@@ -105,8 +106,13 @@ export function buildReport(session, events) {
   return doc;
 }
 
-export const reportFileName = (session) =>
-  `preptalk_test_${session.participant_id}_${(session.started_at || '').slice(0, 10)}.pdf`;
+// e.g. "PrepTalk - Pilot run 2 - 2026-11-21 1542.pdf": the run name, then when it was completed.
+export function reportFileName(session) {
+  // Browsers refuse some characters in download names, so keep only plain ones; the PDF itself keeps the full name.
+  const name = String(session.session_name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s.,()'&+-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'test run';
+  const d = new Date(session.completed_at || session.started_at), p = (n) => String(n).padStart(2, '0');
+  return `PrepTalk - ${name} - ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())}.pdf`;
+}
 
 export function downloadReport(session, events) {
   buildReport(session, events).save(reportFileName(session));
