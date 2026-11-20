@@ -47,6 +47,11 @@ p{text-wrap:pretty}
 aside{grid-column:1;grid-row:1;color:var(--mute-on-bg);display:flex;flex-direction:column;gap:20px;padding-top:56px}
 aside h1{font-size:clamp(56px,7vw,88px);line-height:.95}
 aside .lede{font-size:17px;max-width:46ch}
+aside .aside-note{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+aside .aside-note p{flex:1 1 260px;max-width:52ch}
+.testing-entry{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--forest);border-radius:2px;background:none;color:var(--forest);font:600 13px var(--sans);cursor:pointer;transition:background-color var(--t-out) var(--out)}
+.testing-entry:active{transform:translateY(1px)}
+@media (hover:hover) and (pointer:fine){.testing-entry:hover{background:var(--surface);transition-duration:var(--t-in)}}
 aside .map{display:flex;flex-direction:column;border-top:1px solid var(--line);margin-top:12px}
 aside .map>div{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
 .jumps{display:flex;flex-wrap:wrap;gap:6px}

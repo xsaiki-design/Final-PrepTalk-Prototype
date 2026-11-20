@@ -1,7 +1,7 @@
 // Holds the active test session and turns app moments into event rows.
 // Every public function catches its own errors: logging must never break the app.
 import { storage as defaultStorage } from './storage.js';
-import { APP_VERSION } from './config.js';
+const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 
 export const ACTIVE_KEY = 'preptalk_test_active';
 export const PARTICIPANT_RE = /^P[0-9]{1,4}$/;
@@ -50,7 +50,6 @@ export function createLogger({ storage = defaultStorage(), getScreen = () => nul
       device_info: cut(navigator.userAgent, 300), app_version: cut(APP_VERSION, 60),
     });
     log('session_start');
-    storage.startSync();
     return get();
   });
 
@@ -76,16 +75,17 @@ export function createLogger({ storage = defaultStorage(), getScreen = () => nul
     if (!active || !active.currentTaskId) return;
     log(type, { detail });
     active.currentTaskId = null; active.currentTaskStartMs = null; active.taskStarted = false; active.taskIndex += 1; save();
-    storage.flush();
   };
   const completeTask = guard((autoSuccess) => endTask('task_complete', autoSuccess == null ? null : `auto_success=${!!autoSuccess}`));
   const abandonTask = guard((autoSuccess) => endTask('task_abandon', autoSuccess == null ? null : `auto_success=${!!autoSuccess}`));
 
-  const endSession = guard(async () => {
-    if (!active) return;
+  // Returns the ended session's id, so its report can be made.
+  const endSession = guard(() => {
+    if (!active) return null;
     log('session_end');
+    const id = active.sessionId;
     active = null; save();
-    await storage.flush();
+    return id;
   });
 
   const updateNotes = guard((notes) => { if (active) storage.updateLocalNotes(active.sessionId, notes); });
