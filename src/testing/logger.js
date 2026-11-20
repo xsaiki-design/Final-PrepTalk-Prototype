@@ -4,18 +4,18 @@ import { storage as defaultStorage } from './storage.js';
 const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 
 export const ACTIVE_KEY = 'preptalk_test_active';
-export const PARTICIPANT_RE = /^P[0-9]{1,4}$/;
 
 const cut = (v, n) => (v == null ? null : String(v).slice(0, n));
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
   : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
 
 // Returns a message for the facilitator, or null when the setup is valid.
+// The run can be named anything; the participant label is optional.
 export function validateSetup({ sessionName, participantId }) {
   const name = String(sessionName || '').trim();
-  if (!name) return 'Enter a session name.';
-  if (name.length > 120) return 'Keep the session name under 120 characters.';
-  if (!PARTICIPANT_RE.test(String(participantId || '').trim().toUpperCase())) return 'Participant ID must be P followed by 1 to 4 digits, like P03.';
+  if (!name) return 'Give this run a name.';
+  if (name.length > 120) return 'Keep the run name under 120 characters.';
+  if (String(participantId || '').trim().length > 20) return 'Keep the participant label under 20 characters.';
   return null;
 }
 
@@ -38,7 +38,7 @@ export function createLogger({ storage = defaultStorage(), getScreen = () => nul
     const problem = validateSetup({ sessionName, participantId });
     if (problem) throw new Error(problem);
     const name = String(sessionName).trim();
-    const pid = String(participantId).trim().toUpperCase();
+    const pid = String(participantId || '').trim();
     active = {
       sessionId: uuid(), sessionName: name, participantId: pid, startedAt: new Date(now()).toISOString(),
       currentTaskId: null, currentTaskStartMs: null, taskIndex: 0, taskStarted: false, finished: false,
@@ -84,6 +84,7 @@ export function createLogger({ storage = defaultStorage(), getScreen = () => nul
     if (!active) return null;
     log('session_end');
     const id = active.sessionId;
+    storage.updateSession(id, { completed_at: new Date(now()).toISOString() });
     active = null; save();
     return id;
   });
