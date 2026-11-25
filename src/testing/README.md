@@ -46,19 +46,15 @@ Runs are kept in that browser's storage, so use the same browser on the same dev
 
 Edit the wording in [`tasks.js`](tasks.js).
 
-| ID | Instruction | Expected screens | Auto-detected success | Questionnaire |
-|---|---|---|---|---|
-| T1 | Start a new practice session for a 3-minute research presentation. | home, choose, practice | On the recorder with Research presentation and 3 minutes set | B1, B2 |
-| T2 | Record a short practice (about 20 seconds), pause it once, then finish it. | practice, results | `record_finish` after a `record_pause` | B5, B6, B7 |
-| T3 | Find your score for one feedback category and open "How we score this" for it. | results, session | "How we score this" tapped | C2, C3, C4 |
-| T4 | Find a piece of feedback that points to a specific moment (a timestamp) in your recording, and replay it. | session, results | A timestamped Replay button tapped | C6, C7 |
-| T5 | Use Progress to see how your practice has changed over time, then open one previous session. | home, progress, history, session | Progress opened and a past session opened | D1, D2 |
-| T6 | Find out how to earn XP and what reaching a new level unlocks. | home, achievements, profile | Achievements opened | D5, B8 |
-| T7 | Change your avatar. | home, profile, avatar | An avatar option tapped | B9 |
+| ID | Instruction | Expected screens | Auto-detected success |
+|---|---|---|---|
+| T1 | Record a rehearsal. Use the recording feature to rehearse a project presentation. | home, choose, practice, results | A recording is finished |
+| T2 | View feedback. Review the feedback generated for the rehearsal. | results, session | The feedback page (`session`) is opened |
+| T3 | Check progress. Open the progress tracking to see improvement over time. | session, results, home, progress | Progress is opened |
 
 Screen names are the app's own: `home`, `history`, `session` (one session's score and feedback), `choose` (Choose a talk), `practice` (the recorder, including planned length), `results`, `progress`, `achievements`, `profile`, `avatar`, `reminders`.
 
-The app ships with eight clearly made-up past sessions, so T4 and T5 have something to look at.
+The app ships with eight clearly made-up past sessions, so Progress has a history to show in T3.
 
 ## Definitions for the report
 
