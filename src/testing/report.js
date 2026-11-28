@@ -45,13 +45,12 @@ export function buildReport(session, events) {
   heading('Session');
   table({
     body: [
-      ['Run name', session.session_name], ['Participant', session.participant_id || '–'],
+      ['Name', session.session_name],
       ['Started', when(session.started_at)], ['Completed', session.completed_at ? when(session.completed_at) : 'Not finished'],
       ['Duration', formatDuration(m.durationMs)], ['Status', m.status],
       ['Tasks', `${m.tasksCompleted} completed, ${m.tasksAbandoned} abandoned, of ${TASKS.length}`],
       ['Misclicks (all tasks)', m.misclicks], ['Back presses (all tasks)', m.backs],
       ['Device', session.device_info || '–'], ['App version', session.app_version || '–'],
-      ['Facilitator notes', session.facilitator_notes || '–'],
     ],
     columnStyles: { 0: { cellWidth: 130, textColor: MUTE } },
   });
