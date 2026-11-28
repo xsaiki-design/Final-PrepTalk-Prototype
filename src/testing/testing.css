@@ -5,6 +5,7 @@
 .tm-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .tm-step{font-weight:600;letter-spacing:.02em;color:#C8CACC}
 .tm-text{margin:0;color:#F2F2F2}
+.tm-done{margin:0;color:#9ED6A8;font-weight:600}
 .tm-hint{margin:0;color:#E8C77A}
 .tm-sync{margin:0;color:#C8CACC}
 .tm-sync[data-ok="1"]{color:#9ED6A8}

@@ -76,7 +76,8 @@ export function createLogger({ storage = defaultStorage(), getScreen = () => nul
     log(type, { detail });
     active.currentTaskId = null; active.currentTaskStartMs = null; active.taskStarted = false; active.taskIndex += 1; save();
   };
-  const completeTask = guard((autoSuccess) => endTask('task_complete', autoSuccess == null ? null : `auto_success=${!!autoSuccess}`));
+  // note: extra detail, e.g. that the task ended itself when its goal was reached.
+  const completeTask = guard((autoSuccess, note) => endTask('task_complete', [autoSuccess == null ? null : `auto_success=${!!autoSuccess}`, note].filter(Boolean).join('; ') || null));
   const abandonTask = guard((autoSuccess) => endTask('task_abandon', autoSuccess == null ? null : `auto_success=${!!autoSuccess}`));
 
   // Returns the ended session's id, so its report can be made.

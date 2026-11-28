@@ -19,12 +19,12 @@ describe('logger', () => {
     lg.log('tap', { elementId: 'start-practice', elementLabel: 'x'.repeat(100) });
     const again = createLogger({ storage, store, getScreen: () => 'choose', now: () => t });
     expect(again.get()).toMatchObject({ participantId: 'p3', currentTaskId: 'T1' });
-    again.completeTask(true);
+    again.completeTask(true, 'moved on automatically');
     const [start, , tap, done] = storage.st.events;
     expect(start.event_type).toBe('session_start');
     expect(tap).toMatchObject({ event_type: 'tap', task_id: 'T1', ms_since_task_start: 2500, screen: 'home' });
     expect(tap.element_label).toHaveLength(60);
-    expect(done).toMatchObject({ event_type: 'task_complete', detail: 'auto_success=true', screen: 'choose' });
+    expect(done).toMatchObject({ event_type: 'task_complete', detail: 'auto_success=true; moved on automatically', screen: 'choose' });
     expect(new Set(storage.st.events.map((e) => e.id)).size).toBe(storage.st.events.length);
     expect(again.get().taskIndex).toBe(1);
     t += 1000;

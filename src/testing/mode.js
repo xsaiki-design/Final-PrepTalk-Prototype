@@ -85,8 +85,32 @@ const appendEvents = storage.appendEvents;
 storage.appendEvents = (rows) => {
   const a = logger.get();
   if (a?.currentTaskId) taskEvents.push(...rows.filter((r) => r.task_id === a.currentTaskId));
-  return appendEvents(rows);
+  const out = appendEvents(rows);
+  queueMicrotask(maybeAdvance); // after the event that triggered it has been logged
+  return out;
 };
+
+// As soon as a task's goal is reached (tasks.js autoSuccess), complete it and start the next.
+let advancing = false, flash = '', flashTimer = null;
+function maybeAdvance() {
+  const a = logger.get();
+  if (advancing || !a?.taskStarted) return;
+  let reached = false;
+  try { reached = !!TASKS[a.taskIndex]?.autoSuccess(taskEvents, safeState()); } catch {}
+  if (!reached) return;
+  advancing = true;
+  logger.completeTask(true, 'moved on automatically');
+  taskEvents = [];
+  const next = TASKS[a.taskIndex + 1];
+  if (next) {
+    logger.startTask(next.id);
+    flash = `Task ${a.taskIndex + 1} complete. Next task:`;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { flash = ''; renderBanner(); }, 4000);
+  }
+  renderBanner();
+  advancing = false;
+}
 
 // ---------- banner ----------
 function renderBanner() {
@@ -104,6 +128,7 @@ function renderBanner() {
   banner.innerHTML = `
     <div class="tm-head"><span class="tm-step">Task ${i + 1} of ${TASKS.length}</span>
       <button class="tm-link" data-t="collapse" aria-expanded="${!collapsed}">${collapsed ? 'Show' : 'Hide'}</button></div>
+    ${flash ? `<p class="tm-done" role="status">✓ ${esc(flash)}</p>` : ''}
     ${collapsed ? '' : `<p class="tm-text">${esc(task.instruction)}</p>
     ${a.taskStarted ? `<p class="tm-hint" id="tmHint" ${capReached(a) ? '' : 'hidden'}>You can move on whenever you like.</p>
       <div class="tm-row"><button class="tm-btn tm-primary" data-t="done">I'm done</button><button class="tm-btn" data-t="skip">I'm stuck, skip</button></div>`
