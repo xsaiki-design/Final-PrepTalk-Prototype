@@ -173,8 +173,11 @@ async function finishAll() {
   banner.dataset.session = id || '';
   banner.innerHTML = `<p class="tm-text"><b>Thank you!</b> You've finished the study.</p><p class="tm-sync" role="status">Making the report…</p>`;
   const ok = id && (await downloadReport(id));
-  banner.querySelector('.tm-sync').textContent = ok ? 'Your results PDF has downloaded. Please send it back to us. You can download it again under "Start the study".' : 'The PDF could not be made. Try the button below.';
-  banner.insertAdjacentHTML('beforeend', `<div class="tm-row">${id ? '<button class="tm-btn tm-primary" data-t="again">Download PDF</button>' : ''}<button class="tm-btn" data-t="close">Close</button></div>`);
+  banner.querySelector('.tm-sync').textContent = ok ? 'Your results PDF has downloaded.' : 'The PDF could not be made automatically. Use the Download PDF button below.';
+  banner.insertAdjacentHTML('beforeend', `<p class="tm-text"><b>Next:</b></p>
+    <ol class="tm-steps"><li>Send this PDF to the facilitator or a project member.</li><li>Make sure to fill out the questionnaire.</li></ol>
+    <div class="tm-row">${id ? '<button class="tm-btn" data-t="again">Download PDF</button>' : ''}<a class="tm-btn tm-primary" href="${esc(TESTING_OPTIONS.formUrl)}" target="_blank" rel="noopener">Fill out the questionnaire</a><button class="tm-btn" data-t="close">Close</button></div>
+    <p class="tm-sync">You can download the PDF again any time under "Start the study".</p>`);
 }
 
 // ---------- setup dialog ----------
@@ -188,7 +191,7 @@ export function openSetup() {
       <div class="tm-head"><h2 id="tmTitle">PrepTalk study</h2><button type="button" class="tm-link" data-t="dismiss">Close</button></div>
       ${a ? `<p>Your study is in progress, on task ${Math.min(a.taskIndex + 1, TASKS.length)} of ${TASKS.length}.</p>
         <button type="button" class="tm-btn" data-t="end">End the study now and download the PDF</button>`
-      : `<p>${TASKS.length} short tasks. When you finish, a PDF of your results downloads to send back to us.</p>
+      : `<p>${TASKS.length} short tasks. When you finish, a PDF of your results downloads: send it to the facilitator or a project member, then fill out a short questionnaire.</p>
         <label>Enter your name<input name="sessionName" maxlength="120" required autocomplete="name"></label>
         <p class="tm-error" role="alert" hidden></p>
         <button type="submit" class="tm-btn tm-primary">Start the study</button>`}

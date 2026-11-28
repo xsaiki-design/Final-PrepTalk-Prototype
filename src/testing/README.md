@@ -17,7 +17,7 @@ Participants take part on their own: you send them the prototype link, they pres
 
    The banner briefly shows "✓ Task 1 complete. Next task:".
 4. After task 3 the banner says "✓ All 3 tasks complete. Still recording." Taps and navigation keep being logged, outside any task, until they press **Finish**.
-5. **Finish** ends the study and downloads the PDF, named after them and the finish time, like `PrepTalk - Alex Chen - 2026-11-21 1542.pdf`. The banner thanks them and asks them to send it back to you.
+5. **Finish** ends the study and downloads the PDF, named after them and the finish time, like `PrepTalk - Alex Chen - 2026-11-21 1542.pdf`. The banner thanks them and lists two next steps: send the PDF to the facilitator or a project member, and fill out the questionnaire (a **Fill out the questionnaire** button opens the Google Form in a new tab; its address is `formUrl` in [`tasks.js`](tasks.js)).
 
 Other details:
 

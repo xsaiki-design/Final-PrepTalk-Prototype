@@ -33,6 +33,8 @@ export const TASKS = [
 ];
 
 export const TESTING_OPTIONS = {
+  // The questionnaire participants fill out after the study (shown at the end).
+  formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScnlhnko5vTdcx2B6f1HgWiX9CIFwj_lkBxLJ5HQPYds4ztXw/viewform?usp=header',
   // After this long on one task, the banner says "You can move on whenever you like".
   // It never ends a task on its own.
   softTimeCapMs: 180000,
