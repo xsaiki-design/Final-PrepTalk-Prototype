@@ -1,4 +1,4 @@
-// The only testing code that runs in normal use: the "Enter testing mode" button,
+// The only testing code that runs in normal use: the "Start the study" button,
 // and resuming a session that was running before a refresh. Everything else loads on demand.
 const ACTIVE_KEY = 'preptalk_test_active';
 

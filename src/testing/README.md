@@ -1,38 +1,35 @@
-# Usability testing mode
+# The PrepTalk study (usability testing mode)
 
-PrepTalk has a **testing mode** that logs what a participant does during a usability test. When the last task is done, it **downloads a PDF report** of the session on the testing device. Nothing is uploaded and there is no database or server: everything stays in the browser on that device.
+Participants take part on their own: you send them the prototype link, they press **Start the study**, do three short tasks, and send you the PDF of results that downloads at the end. Nothing is uploaded and there is no database or server: everything stays in the browser on their device.
 
-- Each run gets whatever name you like, plus an optional participant code such as `P03`. Don't use participants' real names.
-- Testing mode doesn't change the app, apart from a small grey task banner while a session runs.
+- Participants enter their name, which appears on the PDF and in its file name.
+- The study doesn't change the app, apart from a small grey task banner while it runs.
 - Typed text and practice recordings are never logged, only taps, navigation and the events listed below.
 
-## Run a test session
+## What participants do
 
-**Before the participant arrives**
+1. Open the prototype and press **Start the study**. It's next to the description, to the left of the phone on a laptop, or below the app on a phone.
+2. Type their name in **Enter your name** and press **Start the study**. The app returns to Home and the grey banner shows Task 1.
+3. Press **Start task** for the first task. From then on the study **moves to the next task by itself** as soon as the current one's goal is reached:
+   - ending the recording (Finish practice) completes task 1;
+   - opening the feedback completes task 2;
+   - opening Progress completes task 3.
 
-1. Open the app on the test device and press **Enter testing mode**. It's under the description, to the left of the phone on a laptop, or below the app on a phone.
-2. Fill in the setup dialog:
-   - **Run name**: anything you like, for example `Pilot 2 - library`. It appears on the PDF and in its file name, and you can rename the run later.
-   - **Participant** (optional): a code such as `P03`.
-   - **Facilitator notes** (optional).
-3. Press **Start run**. The app returns to Home and the grey banner shows Task 1.
+   The banner briefly shows "✓ Task 1 complete. Next task:".
+4. After task 3 the banner says "✓ All 3 tasks complete. Still recording." Taps and navigation keep being logged, outside any task, until they press **Finish**.
+5. **Finish** ends the study and downloads the PDF, named after them and the finish time, like `PrepTalk - Alex Chen - 2026-11-21 1542.pdf`. The banner thanks them and lists two next steps: send the PDF to the facilitator or a project member, and fill out the questionnaire (a **Fill out the questionnaire** button opens the Google Form in a new tab; its address is `formUrl` in [`tasks.js`](tasks.js)).
 
-**During the session**
+Other details:
 
-- The participant presses **Start task**, does the task, then **I'm done**, or **I'm stuck, skip** if they give up. Their button is what counts as complete or abandoned.
+- **Giving up on a task:** there is no "I'm done" button; a task only completes when its goal is reached. If they're stuck, they press **I'm stuck, skip**.
 - **Hide** collapses the banner if it covers something.
-- After 3 minutes on one task the banner says "You can move on whenever you like". It never ends a task on its own.
-- A refresh or accidental reload is fine: the session resumes on the same task with nothing lost.
+- **Time cap:** after 3 minutes on one task the banner says "You can move on whenever you like". It never ends a task on its own.
+- **Reloads:** a refresh or accidental reload is fine; the study resumes on the same task with nothing lost.
+- **Stopping early:** press **Start the study** again and choose **End the study now and download the PDF**.
+- **Getting the PDF again:** **Start the study** also lists **Your results on this device**, newest first. Each shows the name and when it was completed (or "Not finished"), with **Download PDF** and **Change name** buttons. **Delete all results from this device** (pressed twice) clears the list.
+- **File names:** characters a browser won't allow in a file name are dropped there; the PDF itself keeps the full name.
 
-**After the last task**
-
-- The banner says "All tasks complete. Please let the facilitator know." The PDF of results downloads automatically, and the run is saved with the date and time it was completed.
-- The PDF is named after the run and its completion time, like `PrepTalk - Pilot 2 - library - 2026-11-21 1542.pdf`. Characters a browser won't allow in a file name are dropped there; the PDF itself keeps the full name.
-- **Download PDF** in the banner saves another copy.
-- To stop early, open **Enter testing mode** and choose **End this run now and download its PDF**.
-- **Enter testing mode** also lists **Saved runs on this device**, newest first. Each shows its name and when it was completed (or "Not finished"), with **Download PDF** and **Rename** buttons. Press **Delete all saved runs from this device** twice to clear the list.
-
-Runs are kept in that browser's storage, so use the same browser on the same device to download them again. Clearing the browser's site data removes them.
+Results are kept in that browser's storage, so participants need the same browser on the same device to download them again. Clearing the browser's site data removes them.
 
 ## What's in the report
 
@@ -58,12 +55,12 @@ The app ships with eight clearly made-up past sessions, so Progress has a histor
 
 ## Definitions for the report
 
-- **Task completion time:** `task_complete.ts − task_start.ts`, from "Start task" to "I'm done" or "I'm stuck, skip".
-- **Completion:** "complete" when the participant pressed "I'm done"; "abandoned" when they pressed "I'm stuck, skip".
+- **Task completion time:** `task_complete.ts − task_start.ts`. Task 1 starts at "Start task"; each later task starts the moment the previous one ends, so its time includes reading the new instruction. A task ends when its goal is reached, or when the participant presses "I'm stuck, skip".
+- **Completion:** "complete" when the goal was reached; "abandoned" when the participant pressed "I'm stuck, skip".
 - **Misclick:** a tap on something that isn't interactive: not a button, link, form control, label, element with a button-like role, or element showing a pointer cursor. A tap on an icon or text inside a button counts as a tap on that button.
 - **Off-path navigation:** during a task, a move to a screen that isn't in that task's expected screens.
 - **Back count:** the number of `back` events during a task: the in-app back link (‹ Home, ‹ Results…) or the browser's back button.
-- **Auto-success:** the app's own guess at whether the task goal was reached. The participant's "I'm done" is the source of truth.
+- **Auto-success:** whether the app detected the task's goal. Tasks that ended on their own carry the detail `auto_success=true; moved on automatically`.
 
 Combining sessions (means, medians, completion rates across participants) is done by hand from the reports, for example in a spreadsheet.
 
@@ -72,7 +69,7 @@ Combining sessions (means, medians, completion rates across participants) is don
 | Event | When |
 |---|---|
 | `session_start`, `session_end` | Run started; last task finished, or ended early (the end time is saved as the run's completion time) |
-| `task_start`, `task_complete`, `task_abandon` | Start task; I'm done; I'm stuck, skip (detail: `auto_success=true/false`) |
+| `task_start`, `task_complete`, `task_abandon` | A task starts; its goal is reached (detail ends `moved on automatically`); I'm stuck, skip (detail: `auto_success=true/false`) |
 | `tap`, `misclick` | Any tap outside the banner and the testing button (see definitions) |
 | `nav` | Every screen change (detail: `from → to`). A `page reloaded` marker is also logged; it isn't counted as navigation. |
 | `back` | In-app back link or browser back |
@@ -81,7 +78,7 @@ Combining sessions (means, medians, completion rates across participants) is don
 
 ## How it works
 
-- **[`activation.js`](activation.js):** the only testing code that runs in normal use. It wires the **Enter testing mode** button and resumes a running session after a reload. Everything else loads on demand.
+- **[`activation.js`](activation.js):** the only testing code that runs in normal use. It wires the **Start the study** button and resumes a running session after a reload. Everything else loads on demand.
 - **[`mode.js`](mode.js):** the setup dialog, the task banner, and the tap and navigation capture.
 - **[`logger.js`](logger.js):** holds the active session (saved in `localStorage` as `preptalk_test_active`, so it survives a refresh) and turns moments into event rows.
 - **[`storage.js`](storage.js):** keeps every session and its events on the device (`preptalk_test_local_sessions`).

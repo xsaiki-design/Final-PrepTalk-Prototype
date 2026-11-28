@@ -5,8 +5,8 @@
 //   home, history, session (one past session's score and feedback), choose (Choose a talk),
 //   practice (the recorder, with planned length), results, progress, achievements,
 //   profile, avatar, reminders.
-// autoSuccess(events, state): best guess at success, logged next to the participant's
-//   own "I'm done" (which is the source of truth). events are this task's events so far.
+// autoSuccess(events, state): the task's goal. When it becomes true the task completes and
+//   the next one starts. events are this task's events so far.
 
 const navTo = (events, screen) => events.some((e) => e.event_type === 'nav' && e.screen === screen);
 
@@ -33,6 +33,8 @@ export const TASKS = [
 ];
 
 export const TESTING_OPTIONS = {
+  // The questionnaire participants fill out after the study (shown at the end).
+  formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScnlhnko5vTdcx2B6f1HgWiX9CIFwj_lkBxLJ5HQPYds4ztXw/viewform?usp=header',
   // After this long on one task, the banner says "You can move on whenever you like".
   // It never ends a task on its own.
   softTimeCapMs: 180000,

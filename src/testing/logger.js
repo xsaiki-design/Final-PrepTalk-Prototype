@@ -9,12 +9,12 @@ const cut = (v, n) => (v == null ? null : String(v).slice(0, n));
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
   : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
 
-// Returns a message for the facilitator, or null when the setup is valid.
+// Returns a message to show in the setup dialog, or null when the setup is valid.
 // The run can be named anything; the participant label is optional.
 export function validateSetup({ sessionName, participantId }) {
   const name = String(sessionName || '').trim();
-  if (!name) return 'Give this run a name.';
-  if (name.length > 120) return 'Keep the run name under 120 characters.';
+  if (!name) return 'Enter your name.';
+  if (name.length > 120) return 'Keep your name under 120 characters.';
   if (String(participantId || '').trim().length > 20) return 'Keep the participant label under 20 characters.';
   return null;
 }
@@ -76,7 +76,8 @@ export function createLogger({ storage = defaultStorage(), getScreen = () => nul
     log(type, { detail });
     active.currentTaskId = null; active.currentTaskStartMs = null; active.taskStarted = false; active.taskIndex += 1; save();
   };
-  const completeTask = guard((autoSuccess) => endTask('task_complete', autoSuccess == null ? null : `auto_success=${!!autoSuccess}`));
+  // note: extra detail, e.g. that the task ended itself when its goal was reached.
+  const completeTask = guard((autoSuccess, note) => endTask('task_complete', [autoSuccess == null ? null : `auto_success=${!!autoSuccess}`, note].filter(Boolean).join('; ') || null));
   const abandonTask = guard((autoSuccess) => endTask('task_abandon', autoSuccess == null ? null : `auto_success=${!!autoSuccess}`));
 
   // Returns the ended session's id, so its report can be made.

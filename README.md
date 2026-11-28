@@ -2,7 +2,7 @@
 
 A click-through prototype of PrepTalk, a presentation practice app for beginners: choose the kind of talk, rehearse it out loud, read timestamped feedback, and track progress with XP, levels and badges. Everything in the app is sample data. Nothing is recorded or analysed.
 
-It also has a **usability testing mode**: press **Enter testing mode** on the main page to start a named test run. When the participant finishes, a PDF of the results downloads, and every run stays listed with its completion time so its PDF can be downloaded again. See [src/testing/README.md](src/testing/README.md).
+It also has a built-in **study**: participants press **Start the study**, enter their name, do three short tasks, and a PDF of their results downloads at the end for them to send back. See [src/testing/README.md](src/testing/README.md).
 
 ## Run it locally
 

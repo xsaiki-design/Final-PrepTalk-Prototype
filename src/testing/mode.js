@@ -85,8 +85,32 @@ const appendEvents = storage.appendEvents;
 storage.appendEvents = (rows) => {
   const a = logger.get();
   if (a?.currentTaskId) taskEvents.push(...rows.filter((r) => r.task_id === a.currentTaskId));
-  return appendEvents(rows);
+  const out = appendEvents(rows);
+  queueMicrotask(maybeAdvance); // after the event that triggered it has been logged
+  return out;
 };
+
+// As soon as a task's goal is reached (tasks.js autoSuccess), complete it and start the next.
+let advancing = false, flash = '', flashTimer = null;
+function maybeAdvance() {
+  const a = logger.get();
+  if (advancing || !a?.taskStarted) return;
+  let reached = false;
+  try { reached = !!TASKS[a.taskIndex]?.autoSuccess(taskEvents, safeState()); } catch {}
+  if (!reached) return;
+  advancing = true;
+  logger.completeTask(true, 'moved on automatically');
+  taskEvents = [];
+  const next = TASKS[a.taskIndex + 1];
+  if (next) {
+    logger.startTask(next.id);
+    flash = `Task ${a.taskIndex + 1} complete. Next task:`;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { flash = ''; renderBanner(); }, 4000);
+  }
+  renderBanner();
+  advancing = false;
+}
 
 // ---------- banner ----------
 function renderBanner() {
@@ -99,14 +123,21 @@ function renderBanner() {
   }
   if (banner.dataset.finished) return;
   const i = a.taskIndex, task = TASKS[i];
-  if (!task) { finishAll(); return; }
+  // All tasks done: keep recording until someone presses Finish.
+  if (!task) {
+    banner.innerHTML = `<p class="tm-done" role="status">✓ All ${TASKS.length} tasks complete.</p>
+      <p class="tm-text">Still recording. Press <b>Finish</b> to end the run and download the PDF.</p>
+      <div class="tm-row"><button class="tm-btn tm-primary" data-t="finish">Finish</button></div>`;
+    return;
+  }
   const collapsed = banner.dataset.collapsed === '1';
   banner.innerHTML = `
     <div class="tm-head"><span class="tm-step">Task ${i + 1} of ${TASKS.length}</span>
       <button class="tm-link" data-t="collapse" aria-expanded="${!collapsed}">${collapsed ? 'Show' : 'Hide'}</button></div>
+    ${flash ? `<p class="tm-done" role="status">✓ ${esc(flash)}</p>` : ''}
     ${collapsed ? '' : `<p class="tm-text">${esc(task.instruction)}</p>
     ${a.taskStarted ? `<p class="tm-hint" id="tmHint" ${capReached(a) ? '' : 'hidden'}>You can move on whenever you like.</p>
-      <div class="tm-row"><button class="tm-btn tm-primary" data-t="done">I'm done</button><button class="tm-btn" data-t="skip">I'm stuck, skip</button></div>`
+      <div class="tm-row"><button class="tm-btn" data-t="skip">I'm stuck, skip</button></div>`
       : `<div class="tm-row"><button class="tm-btn tm-primary" data-t="start">Start task</button></div>`}`}`;
   scheduleCap(a);
 }
@@ -127,8 +158,8 @@ function onBannerClick(e) {
   switch (b.dataset.t) {
     case 'collapse': banner.dataset.collapsed = banner.dataset.collapsed === '1' ? '0' : '1'; renderBanner(); return;
     case 'start': taskEvents = []; logger.startTask(task.id); break;
-    case 'done': logger.completeTask(auto()); taskEvents = []; break;
     case 'skip': logger.abandonTask(auto()); taskEvents = []; break;
+    case 'finish': finishAll(); return;
     case 'again': downloadReport(banner.dataset.session); return;
     case 'close': banner.remove(); banner = null; return;
   }
@@ -140,10 +171,13 @@ async function finishAll() {
   banner.dataset.finished = '1';
   const id = logger.endSession();
   banner.dataset.session = id || '';
-  banner.innerHTML = `<p class="tm-text"><b>All tasks complete.</b> Please let the facilitator know.</p><p class="tm-sync" role="status">Making the report…</p>`;
+  banner.innerHTML = `<p class="tm-text"><b>Thank you!</b> You've finished the study.</p><p class="tm-sync" role="status">Making the report…</p>`;
   const ok = id && (await downloadReport(id));
-  banner.querySelector('.tm-sync').textContent = ok ? 'The PDF of results has downloaded. It is also saved under "Enter testing mode".' : 'The PDF could not be made. Try the button below.';
-  banner.insertAdjacentHTML('beforeend', `<div class="tm-row">${id ? '<button class="tm-btn tm-primary" data-t="again">Download PDF</button>' : ''}<button class="tm-btn" data-t="close">Close</button></div>`);
+  banner.querySelector('.tm-sync').textContent = ok ? 'Your results PDF has downloaded.' : 'The PDF could not be made automatically. Use the Download PDF button below.';
+  banner.insertAdjacentHTML('beforeend', `<p class="tm-text"><b>Next:</b></p>
+    <ol class="tm-steps"><li>Send this PDF to the facilitator or a project member.</li><li>Make sure to fill out the questionnaire.</li></ol>
+    <div class="tm-row">${id ? '<button class="tm-btn" data-t="again">Download PDF</button>' : ''}<a class="tm-btn tm-primary" href="${esc(TESTING_OPTIONS.formUrl)}" target="_blank" rel="noopener">Fill out the questionnaire</a><button class="tm-btn" data-t="close">Close</button></div>
+    <p class="tm-sync">You can download the PDF again any time under "Start the study".</p>`);
 }
 
 // ---------- setup dialog ----------
@@ -154,21 +188,18 @@ export function openSetup() {
     const a = logger.get();
     const past = storage.listSessions();
     dialog = el(`<div class="tm-scrim" data-test-ignore><form class="tm-dialog" role="dialog" aria-modal="true" aria-labelledby="tmTitle" novalidate>
-      <div class="tm-head"><h2 id="tmTitle">Usability testing</h2><button type="button" class="tm-link" data-t="dismiss">Close</button></div>
-      ${a ? `<p>The run <b>${esc(a.sessionName)}</b> is in progress, on task ${Math.min(a.taskIndex + 1, TASKS.length)} of ${TASKS.length}.</p>
-        <button type="button" class="tm-btn" data-t="end">End this run now and download its PDF</button>`
-      : `<label>Run name<input name="sessionName" maxlength="120" required placeholder="Anything you like, e.g. Pilot 2 - library" autocomplete="off"></label>
-        <label>Participant (optional)<input name="participantId" maxlength="20" placeholder="e.g. P03" autocomplete="off"></label>
-        <label>Facilitator notes (optional)<textarea name="notes" rows="3" maxlength="5000"></textarea></label>
-        <p class="tm-warn">Don't enter participant names. Use a code like P03.</p>
+      <div class="tm-head"><h2 id="tmTitle">PrepTalk study</h2><button type="button" class="tm-link" data-t="dismiss">Close</button></div>
+      ${a ? `<p>Your study is in progress, on task ${Math.min(a.taskIndex + 1, TASKS.length)} of ${TASKS.length}.</p>
+        <button type="button" class="tm-btn" data-t="end">End the study now and download the PDF</button>`
+      : `<p>${TASKS.length} short tasks. When you finish, a PDF of your results downloads: send it to the facilitator or a project member, then fill out a short questionnaire.</p>
+        <label>Enter your name<input name="sessionName" maxlength="120" required autocomplete="name"></label>
         <p class="tm-error" role="alert" hidden></p>
-        <button type="submit" class="tm-btn tm-primary">Start run</button>
-        <p class="tm-sync">When the last task is done, the PDF of results downloads and the run is saved below with its completion time.</p>`}
-      ${past.length ? `<div class="tm-foot"><h3>Saved runs on this device (${past.length})</h3>
+        <button type="submit" class="tm-btn tm-primary">Start the study</button>`}
+      ${past.length ? `<div class="tm-foot"><h3>Your results on this device (${past.length})</h3>
         <ul class="tm-list">${past.map(({ session: s }) => `<li data-run="${esc(s.id)}"><span class="tm-run"><b>${esc(s.session_name)}</b>
             <span class="tm-sync">${s.completed_at ? `Completed ${esc(fmtDate(s.completed_at))}` : `Not finished · started ${esc(fmtDate(s.started_at))}`}${s.participant_id ? ` · ${esc(s.participant_id)}` : ''}</span></span>
-          <span class="tm-row"><button type="button" class="tm-btn tm-primary" data-t="pdf" data-id="${esc(s.id)}">Download PDF</button><button type="button" class="tm-btn" data-t="rename" data-id="${esc(s.id)}">Rename</button></span></li>`).join('')}</ul>
-        <button type="button" class="tm-link" data-t="clear">Delete all saved runs from this device</button></div>` : ''}
+          <span class="tm-row"><button type="button" class="tm-btn tm-primary" data-t="pdf" data-id="${esc(s.id)}">Download PDF</button><button type="button" class="tm-btn" data-t="rename" data-id="${esc(s.id)}">Change name</button></span></li>`).join('')}</ul>
+        <button type="button" class="tm-link" data-t="clear">Delete all results from this device</button></div>` : ''}
       </form></div>`);
     document.body.appendChild(dialog);
     const close = () => { dialog?.remove(); dialog = null; };
@@ -178,7 +209,7 @@ export function openSetup() {
       else if (t === 'pdf') downloadReport(btn.dataset.id);
       else if (t === 'rename') {
         const li = btn.closest('li'), s = storage.getSession(btn.dataset.id)?.session;
-        li.querySelector('.tm-run').outerHTML = `<label class="tm-run">Run name<input data-rename="${esc(s.id)}" maxlength="120" value="${esc(s.session_name)}"></label>`;
+        li.querySelector('.tm-run').outerHTML = `<label class="tm-run">Name<input data-rename="${esc(s.id)}" maxlength="120" value="${esc(s.session_name)}"></label>`;
         btn.dataset.t = 'save-name'; btn.textContent = 'Save name';
         li.querySelector('[data-rename]').select();
       } else if (t === 'save-name') saveName(btn.dataset.id);
@@ -187,7 +218,7 @@ export function openSetup() {
         if (id) downloadReport(id);
       } else if (t === 'clear') {
         if (btn.dataset.sure) { storage.clear(); openSetup(); }
-        else { btn.dataset.sure = '1'; btn.textContent = 'Press again to delete every saved run on this device'; }
+        else { btn.dataset.sure = '1'; btn.textContent = 'Press again to delete all results from this device'; }
       }
     });
     const saveName = (id) => {
@@ -202,7 +233,7 @@ export function openSetup() {
     dialog.querySelector('form').addEventListener('submit', (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
-      const input = { sessionName: f.get('sessionName'), participantId: f.get('participantId'), notes: f.get('notes') };
+      const input = { sessionName: f.get('sessionName') };
       const problem = validateSetup(input);
       const err = dialog.querySelector('.tm-error');
       if (problem) { err.textContent = problem; err.hidden = false; return; }
