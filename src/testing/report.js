@@ -45,13 +45,12 @@ export function buildReport(session, events) {
   heading('Session');
   table({
     body: [
-      ['Run name', session.session_name], ['Participant', session.participant_id || '–'],
+      ['Name', session.session_name],
       ['Started', when(session.started_at)], ['Completed', session.completed_at ? when(session.completed_at) : 'Not finished'],
       ['Duration', formatDuration(m.durationMs)], ['Status', m.status],
       ['Tasks', `${m.tasksCompleted} completed, ${m.tasksAbandoned} abandoned, of ${TASKS.length}`],
       ['Misclicks (all tasks)', m.misclicks], ['Back presses (all tasks)', m.backs],
       ['Device', session.device_info || '–'], ['App version', session.app_version || '–'],
-      ['Facilitator notes', session.facilitator_notes || '–'],
     ],
     columnStyles: { 0: { cellWidth: 130, textColor: MUTE } },
   });
@@ -75,12 +74,12 @@ export function buildReport(session, events) {
   heading('How these numbers are measured');
   table({
     body: [
-      ['Time', 'From "Start task" to "I\'m done" or "I\'m stuck, skip".'],
-      ['Status', '"complete" when the participant pressed I\'m done; "abandoned" when they pressed I\'m stuck, skip.'],
+      ['Time', 'From the task starting to it ending. Task 1 starts at "Start task"; each later task starts when the previous one ends.'],
+      ['Status', '"complete" when the task goal was reached (the run then moves on by itself); "abandoned" when they pressed I\'m stuck, skip.'],
       ['Misclick', 'A tap on something that is not a button, link, field or other control.'],
       ['Back', 'The in-app back link or the browser back button.'],
       ['Off-path', 'Moves to a screen outside the task\'s expected screens.'],
-      ['Auto', 'The app\'s own check of whether the task goal was reached. The participant\'s answer is the source of truth.'],
+      ['Auto', 'Whether the app detected the task goal: a finished recording (T1), the feedback opened (T2), Progress opened (T3).'],
     ],
     columnStyles: { 0: { cellWidth: 70, fontStyle: 'bold' } },
   });
