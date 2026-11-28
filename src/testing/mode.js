@@ -123,7 +123,13 @@ function renderBanner() {
   }
   if (banner.dataset.finished) return;
   const i = a.taskIndex, task = TASKS[i];
-  if (!task) { finishAll(); return; }
+  // All tasks done: keep recording until someone presses Finish.
+  if (!task) {
+    banner.innerHTML = `<p class="tm-done" role="status">✓ All ${TASKS.length} tasks complete.</p>
+      <p class="tm-text">Still recording. Press <b>Finish</b> to end the run and download the PDF.</p>
+      <div class="tm-row"><button class="tm-btn tm-primary" data-t="finish">Finish</button></div>`;
+    return;
+  }
   const collapsed = banner.dataset.collapsed === '1';
   banner.innerHTML = `
     <div class="tm-head"><span class="tm-step">Task ${i + 1} of ${TASKS.length}</span>
@@ -154,6 +160,7 @@ function onBannerClick(e) {
     case 'start': taskEvents = []; logger.startTask(task.id); break;
     case 'done': logger.completeTask(auto()); taskEvents = []; break;
     case 'skip': logger.abandonTask(auto()); taskEvents = []; break;
+    case 'finish': finishAll(); return;
     case 'again': downloadReport(banner.dataset.session); return;
     case 'close': banner.remove(); banner = null; return;
   }
@@ -165,7 +172,7 @@ async function finishAll() {
   banner.dataset.finished = '1';
   const id = logger.endSession();
   banner.dataset.session = id || '';
-  banner.innerHTML = `<p class="tm-text"><b>All tasks complete.</b> Please let the facilitator know.</p><p class="tm-sync" role="status">Making the report…</p>`;
+  banner.innerHTML = `<p class="tm-text"><b>Run finished.</b> Please let the facilitator know.</p><p class="tm-sync" role="status">Making the report…</p>`;
   const ok = id && (await downloadReport(id));
   banner.querySelector('.tm-sync').textContent = ok ? 'The PDF of results has downloaded. It is also saved under "Enter testing mode".' : 'The PDF could not be made. Try the button below.';
   banner.insertAdjacentHTML('beforeend', `<div class="tm-row">${id ? '<button class="tm-btn tm-primary" data-t="again">Download PDF</button>' : ''}<button class="tm-btn" data-t="close">Close</button></div>`);

@@ -19,7 +19,7 @@ PrepTalk has a **testing mode** that logs what a participant does during a usabi
 
 **During the session**
 
-- The participant presses **Start task** for the first task. From then on, testing mode **moves to the next task by itself** as soon as the current one's goal is reached: ending the recording (Finish practice) completes task 1, opening the feedback completes task 2, and opening Progress completes task 3 and ends the run. The banner briefly shows "✓ Task 1 complete. Next task:".
+- The participant presses **Start task** for the first task. From then on, testing mode **moves to the next task by itself** as soon as the current one's goal is reached: ending the recording (Finish practice) completes task 1, opening the feedback completes task 2, and opening Progress completes task 3. The run keeps recording after that until someone presses **Finish** in the banner. The banner briefly shows "✓ Task 1 complete. Next task:".
 - If the app doesn't notice, the participant can still press **I'm done**, or **I'm stuck, skip** if they give up.
 - **Hide** collapses the banner if it covers something.
 - After 3 minutes on one task the banner says "You can move on whenever you like". It never ends a task on its own.
@@ -27,7 +27,8 @@ PrepTalk has a **testing mode** that logs what a participant does during a usabi
 
 **After the last task**
 
-- The banner says "All tasks complete. Please let the facilitator know." The PDF of results downloads automatically, and the run is saved with the date and time it was completed.
+- The banner says "✓ All 3 tasks complete. Still recording." Taps and navigation keep being logged (outside any task) so you can see what the participant does next.
+- Press **Finish** to end the run. The PDF of results downloads, and the run is saved with the date and time it was finished.
 - The PDF is named after the run and its completion time, like `PrepTalk - Pilot 2 - library - 2026-11-21 1542.pdf`. Characters a browser won't allow in a file name are dropped there; the PDF itself keeps the full name.
 - **Download PDF** in the banner saves another copy.
 - To stop early, open **Enter testing mode** and choose **End this run now and download its PDF**.
