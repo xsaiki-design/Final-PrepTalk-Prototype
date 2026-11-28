@@ -137,7 +137,7 @@ function renderBanner() {
     ${flash ? `<p class="tm-done" role="status">✓ ${esc(flash)}</p>` : ''}
     ${collapsed ? '' : `<p class="tm-text">${esc(task.instruction)}</p>
     ${a.taskStarted ? `<p class="tm-hint" id="tmHint" ${capReached(a) ? '' : 'hidden'}>You can move on whenever you like.</p>
-      <div class="tm-row"><button class="tm-btn tm-primary" data-t="done">I'm done</button><button class="tm-btn" data-t="skip">I'm stuck, skip</button></div>`
+      <div class="tm-row"><button class="tm-btn" data-t="skip">I'm stuck, skip</button></div>`
       : `<div class="tm-row"><button class="tm-btn tm-primary" data-t="start">Start task</button></div>`}`}`;
   scheduleCap(a);
 }
@@ -158,7 +158,6 @@ function onBannerClick(e) {
   switch (b.dataset.t) {
     case 'collapse': banner.dataset.collapsed = banner.dataset.collapsed === '1' ? '0' : '1'; renderBanner(); return;
     case 'start': taskEvents = []; logger.startTask(task.id); break;
-    case 'done': logger.completeTask(auto()); taskEvents = []; break;
     case 'skip': logger.abandonTask(auto()); taskEvents = []; break;
     case 'finish': finishAll(); return;
     case 'again': downloadReport(banner.dataset.session); return;

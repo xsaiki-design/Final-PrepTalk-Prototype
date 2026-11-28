@@ -76,7 +76,7 @@ export function buildReport(session, events) {
   table({
     body: [
       ['Time', 'From the task starting to it ending. Task 1 starts at "Start task"; each later task starts when the previous one ends.'],
-      ['Status', '"complete" when the task goal was reached (the run then moves on by itself) or the participant pressed I\'m done; "abandoned" when they pressed I\'m stuck, skip.'],
+      ['Status', '"complete" when the task goal was reached (the run then moves on by itself); "abandoned" when they pressed I\'m stuck, skip.'],
       ['Misclick', 'A tap on something that is not a button, link, field or other control.'],
       ['Back', 'The in-app back link or the browser back button.'],
       ['Off-path', 'Moves to a screen outside the task\'s expected screens.'],

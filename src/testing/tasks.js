@@ -5,8 +5,8 @@
 //   home, history, session (one past session's score and feedback), choose (Choose a talk),
 //   practice (the recorder, with planned length), results, progress, achievements,
 //   profile, avatar, reminders.
-// autoSuccess(events, state): best guess at success, logged next to the participant's
-//   own "I'm done" (which is the source of truth). events are this task's events so far.
+// autoSuccess(events, state): the task's goal. When it becomes true the task completes and
+//   the next one starts. events are this task's events so far.
 
 const navTo = (events, screen) => events.some((e) => e.event_type === 'nav' && e.screen === screen);
 

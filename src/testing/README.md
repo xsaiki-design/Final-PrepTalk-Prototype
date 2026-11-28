@@ -20,7 +20,7 @@ PrepTalk has a **testing mode** that logs what a participant does during a usabi
 **During the session**
 
 - The participant presses **Start task** for the first task. From then on, testing mode **moves to the next task by itself** as soon as the current one's goal is reached: ending the recording (Finish practice) completes task 1, opening the feedback completes task 2, and opening Progress completes task 3. The run keeps recording after that until someone presses **Finish** in the banner. The banner briefly shows "✓ Task 1 complete. Next task:".
-- If the app doesn't notice, the participant can still press **I'm done**, or **I'm stuck, skip** if they give up.
+- There is no "I'm done" button: a task only completes when its goal is reached. If the participant gives up, they press **I'm stuck, skip** to move on.
 - **Hide** collapses the banner if it covers something.
 - After 3 minutes on one task the banner says "You can move on whenever you like". It never ends a task on its own.
 - A refresh or accidental reload is fine: the session resumes on the same task with nothing lost.
@@ -60,8 +60,8 @@ The app ships with eight clearly made-up past sessions, so Progress has a histor
 
 ## Definitions for the report
 
-- **Task completion time:** `task_complete.ts − task_start.ts`. Task 1 starts at "Start task"; each later task starts the moment the previous one ends, so its time includes reading the new instruction. A task ends when its goal is reached, or when the participant presses "I'm done" or "I'm stuck, skip".
-- **Completion:** "complete" when the goal was reached (or the participant pressed "I'm done"); "abandoned" when they pressed "I'm stuck, skip".
+- **Task completion time:** `task_complete.ts − task_start.ts`. Task 1 starts at "Start task"; each later task starts the moment the previous one ends, so its time includes reading the new instruction. A task ends when its goal is reached, or when the participant presses "I'm stuck, skip".
+- **Completion:** "complete" when the goal was reached; "abandoned" when the participant pressed "I'm stuck, skip".
 - **Misclick:** a tap on something that isn't interactive: not a button, link, form control, label, element with a button-like role, or element showing a pointer cursor. A tap on an icon or text inside a button counts as a tap on that button.
 - **Off-path navigation:** during a task, a move to a screen that isn't in that task's expected screens.
 - **Back count:** the number of `back` events during a task: the in-app back link (‹ Home, ‹ Results…) or the browser's back button.
@@ -74,7 +74,7 @@ Combining sessions (means, medians, completion rates across participants) is don
 | Event | When |
 |---|---|
 | `session_start`, `session_end` | Run started; last task finished, or ended early (the end time is saved as the run's completion time) |
-| `task_start`, `task_complete`, `task_abandon` | A task starts; its goal is reached (detail ends `moved on automatically`) or I'm done; I'm stuck, skip (detail: `auto_success=true/false`) |
+| `task_start`, `task_complete`, `task_abandon` | A task starts; its goal is reached (detail ends `moved on automatically`); I'm stuck, skip (detail: `auto_success=true/false`) |
 | `tap`, `misclick` | Any tap outside the banner and the testing button (see definitions) |
 | `nav` | Every screen change (detail: `from → to`). A `page reloaded` marker is also logged; it isn't counted as navigation. |
 | `back` | In-app back link or browser back |
