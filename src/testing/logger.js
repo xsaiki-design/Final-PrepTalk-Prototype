@@ -96,5 +96,5 @@ export function createLogger({ storage = defaultStorage(), getScreen = () => nul
 }
 
 function safeStore() {
-  try { return window.localStorage; } catch { return { getItem: () => null, setItem() {}, removeItem() {} }; }
+  try { return window.sessionStorage; } catch { return { getItem: () => null, setItem() {}, removeItem() {} }; }
 }
