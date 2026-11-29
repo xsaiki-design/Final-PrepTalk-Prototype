@@ -271,8 +271,9 @@ ul.sugg .k{font:600 11px/1.9 var(--sans);letter-spacing:.12em;text-transform:upp
 
 /* ---------- badges ---------- */
 .badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 8px}
-.badge{background:none;border:0;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:inherit;border-radius:2px;transition:transform var(--t-out) var(--out)}
-.badge svg{transition:transform var(--t-out) var(--out)}
+.badge{background:none;border:0;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:inherit;border-radius:2px}
+/* Own layer for good: promoting it only during the hover lift made Chrome repaint the scroller with stale, shifted strips (XP bar jumping). */
+.badge svg{transition:transform var(--t-out) var(--out);will-change:transform}
 .badge b{font:400 17px/1.1 var(--serif);color:var(--ink)}
 .badge .small{font-size:12px}
 .badge .line{width:56px}
