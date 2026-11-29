@@ -24,8 +24,8 @@ Other details:
 - **Giving up on a task:** there is no "I'm done" button; a task only completes when its goal is reached. If they're stuck, they press **I'm stuck, skip**.
 - **The task is always shown:** progress, title and full instruction can't be hidden. A very long instruction scrolls inside the card, which is capped at 30% of a phone screen.
 - **Time cap:** after 3 minutes on one task the banner says "You can move on whenever you like". It never ends a task on its own.
-- **Reloads:** a refresh or accidental reload is fine; the study resumes on the same task with nothing lost.
-- **Stopping early:** **Start the study** is hidden while a study runs, so it can't be started twice. To stop early, press **I'm stuck, skip** on each remaining task, then **Finish**. If the page is closed mid-study, reopening it resumes the study.
+- **Reloads:** a refresh or accidental reload is fine; the study resumes on the same task with nothing lost. Opening the link again later (a new tab or visit) doesn't resume: the page starts fresh with **Start the study**, and the unfinished run stays under **Your results on this device** as "Not finished".
+- **Stopping early:** **Start the study** is hidden while a study runs, so it can't be started twice. To stop early, press **I'm stuck, skip** on each remaining task, then **Finish**.
 - **Getting the PDF again:** **Start the study** also lists **Your results on this device**, newest first. Each shows the name and when it was completed (or "Not finished"), with **Download PDF** and **Change name** buttons. **Delete all results from this device** (pressed twice) clears the list.
 - **File names:** characters a browser won't allow in a file name are dropped there; the PDF itself keeps the full name.
 
@@ -80,7 +80,7 @@ Combining sessions (means, medians, completion rates across participants) is don
 
 - **[`activation.js`](activation.js):** the only testing code that runs in normal use. It wires the **Start the study** button and resumes a running session after a reload. Everything else loads on demand.
 - **[`mode.js`](mode.js):** the setup dialog, the task banner, and the tap and navigation capture.
-- **[`logger.js`](logger.js):** holds the active session (saved in `localStorage` as `preptalk_test_active`, so it survives a refresh) and turns moments into event rows.
+- **[`logger.js`](logger.js):** holds the active session (saved in `sessionStorage` as `preptalk_test_active`: it survives a refresh in the same tab, but opening the link again starts fresh) and turns moments into event rows.
 - **[`storage.js`](storage.js):** keeps every session and its events on the device (`preptalk_test_local_sessions`).
 - **[`metrics.js`](metrics.js):** computes the per-task numbers.
 - **[`report.js`](report.js):** turns them into the PDF. It loads only when a report is made.
