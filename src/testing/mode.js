@@ -257,6 +257,7 @@ export function openSetup() {
       hooks.goHome();
       logger.startSession(input);
       taskEvents = [];
+      logger.startTask(TASKS[0].id); // go straight into task 1, no separate "Start task" step
       close();
       renderBanner();
     });

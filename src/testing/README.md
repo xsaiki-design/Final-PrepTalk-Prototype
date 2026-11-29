@@ -9,8 +9,8 @@ Participants take part on their own: you send them the prototype link, they pres
 ## What participants do
 
 1. Open the prototype and press **Start the study**. It's next to the description, to the left of the phone on a laptop, or below the app on a phone.
-2. Type their name in **Enter your name** and press **Start the study**. The app returns to Home and the grey banner shows Task 1.
-3. Press **Start task** for the first task. From then on the study **moves to the next task by itself** as soon as the current one's goal is reached:
+2. Type their name in **Enter your name** and press **Start the study**. The app returns to Home and the task banner shows Task 1, already started.
+3. Task 1 starts straight away. From then on the study **moves to the next task by itself** as soon as the current one's goal is reached:
    - ending the recording (Finish practice) completes task 1;
    - opening the feedback completes task 2;
    - opening Progress completes task 3.
@@ -55,7 +55,7 @@ The app ships with eight clearly made-up past sessions, so Progress has a histor
 
 ## Definitions for the report
 
-- **Task completion time:** `task_complete.ts − task_start.ts`. Task 1 starts at "Start task"; each later task starts the moment the previous one ends, so its time includes reading the new instruction. A task ends when its goal is reached, or when the participant presses "I'm stuck, skip".
+- **Task completion time:** `task_complete.ts − task_start.ts`. Task 1 starts when the participant presses "Start the study"; each later task starts the moment the previous one ends, so its time includes reading the new instruction. A task ends when its goal is reached, or when the participant presses "I'm stuck, skip".
 - **Completion:** "complete" when the goal was reached; "abandoned" when the participant pressed "I'm stuck, skip".
 - **Misclick:** a tap on something that isn't interactive: not a button, link, form control, label, element with a button-like role, or element showing a pointer cursor. A tap on an icon or text inside a button counts as a tap on that button.
 - **Off-path navigation:** during a task, a move to a screen that isn't in that task's expected screens.
