@@ -51,6 +51,9 @@ aside .aside-note{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 aside .aside-note > p{flex:1 1 260px;max-width:52ch}
 aside .study-callout{flex:0 1 260px;background:var(--forest);color:var(--surface);border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:12px}
 aside .study-callout p{margin:0;font-size:15px;line-height:1.45;color:var(--surface)}
+aside .study-callout .proto-warning{font-size:13px;padding-bottom:12px;border-bottom:1px solid rgba(248,246,241,.3)}
+.proto-note{margin:0;padding:10px 12px;background:var(--sunk);border-radius:2px;font-size:13px;color:var(--ink)}
+.proto-note b{color:var(--terra-text)}
 aside .study-callout b{color:var(--surface);font-weight:700}
 aside .study-callout .testing-entry{background:var(--surface);color:var(--forest);border-color:var(--surface);min-height:44px;font-size:15px}
 .testing-entry{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--forest);border-radius:2px;background:none;color:var(--forest);font:600 13px var(--sans);cursor:pointer;transition:background-color var(--t-out) var(--out)}
