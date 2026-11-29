@@ -91,7 +91,7 @@ storage.appendEvents = (rows) => {
 };
 
 // As soon as a task's goal is reached (tasks.js autoSuccess), complete it and start the next.
-let advancing = false, flash = '', flashTimer = null;
+let advancing = false;
 function maybeAdvance() {
   const a = logger.get();
   if (advancing || !a?.taskStarted) return;
@@ -102,60 +102,69 @@ function maybeAdvance() {
   logger.completeTask(true, 'moved on automatically');
   taskEvents = [];
   const next = TASKS[a.taskIndex + 1];
-  if (next) {
-    logger.startTask(next.id);
-    flash = `Task ${a.taskIndex + 1} complete. Next task:`;
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { flash = ''; renderBanner(); }, 4000);
-  }
+  if (next) logger.startTask(next.id);
   renderBanner();
   advancing = false;
 }
 
 // ---------- banner ----------
+// Always fully visible (no hide): beside the phone on wide screens, docked to the top on
+// narrow ones (the prototype's own tab bar is at the bottom). --tm-h reserves its height.
+let sizeWatch = null, live = null;
+function mountBanner() {
+  banner = el('<div class="tm-banner" data-test-ignore role="region" aria-label="Study task"></div>');
+  const lede = document.querySelector('aside .lede');
+  lede ? lede.after(banner) : document.body.appendChild(banner);
+  banner.addEventListener('click', onBannerClick);
+  document.documentElement.classList.add('tm-on');
+  sizeWatch = new ResizeObserver(() => banner && document.documentElement.style.setProperty('--tm-h', `${banner.offsetHeight}px`));
+  sizeWatch.observe(banner);
+  if (!live) { live = el('<div class="tm-sr" aria-live="polite" data-test-ignore></div>'); document.body.appendChild(live); }
+}
+function removeBanner() {
+  sizeWatch?.disconnect(); sizeWatch = null;
+  banner?.remove(); banner = null; shownStep = null;
+  document.documentElement.classList.remove('tm-on');
+  document.documentElement.style.removeProperty('--tm-h');
+}
+
 function renderBanner() {
   const a = logger.get();
-  if (!a && !banner?.dataset.finished) { banner?.remove(); banner = null; return; }
-  if (!banner) {
-    banner = el('<div class="tm-banner" data-test-ignore role="region" aria-label="Usability test task"></div>');
-    document.body.appendChild(banner);
-    banner.addEventListener('click', onBannerClick);
-  }
+  if (!a && !banner?.dataset.finished) { removeBanner(); return; }
+  if (!banner) mountBanner();
   if (banner.dataset.finished) return;
   const i = a.taskIndex, task = TASKS[i];
-  // All tasks done: keep recording until someone presses Finish.
-  pulseOnChange(task ? i : 'all');
   const dots = TASKS.map((_, k) => `<span class="tm-dot ${k < i ? 'done' : k === i ? 'now' : ''}"></span>`).join('');
+  // All tasks done: keep recording until someone presses Finish.
   if (!task) {
-    banner.innerHTML = `<div class="tm-strip"><span class="tm-step">Study tasks complete</span><span class="tm-dots" aria-hidden="true">${dots}</span></div>
-      <div class="tm-body"><p class="tm-title">✓ All ${TASKS.length} tasks complete</p>
-      <p class="tm-text">Feel free to keep exploring. When you're ready, press <b>Finish</b> to end the study and download your results PDF.</p>
-      <div class="tm-row"><button class="tm-btn tm-primary tm-big" data-t="finish">Finish</button></div></div>`;
+    banner.innerHTML = `<div class="tm-top"><span class="tm-step">Tasks complete</span><span class="tm-dots" aria-hidden="true">${dots}</span></div>
+      <p class="tm-title">✓ All ${TASKS.length} tasks complete</p>
+      <button class="tm-btn tm-primary tm-act" data-t="finish">Finish</button>
+      <p class="tm-text">Feel free to keep exploring. When you're ready, press <b>Finish</b> to end the study and download your results PDF.</p>`;
+    pulseOnChange('all', `All ${TASKS.length} tasks complete. Press Finish when you're ready to end the study and download your results.`);
     return;
   }
-  const collapsed = banner.dataset.collapsed === '1';
-  // "Record a rehearsal. Use the recording…" -> a large title and the instruction under it.
+  // "Record a rehearsal. Use the recording…" -> the title and the instruction under it.
   const cut = task.instruction.indexOf('. ');
   const title = cut > 0 ? task.instruction.slice(0, cut) : task.instruction;
   const detail = cut > 0 ? task.instruction.slice(cut + 2) : '';
   banner.innerHTML = `
-    <div class="tm-strip"><span class="tm-step">Task ${i + 1} of ${TASKS.length}</span><span class="tm-dots" aria-hidden="true">${dots}</span>
-      <button class="tm-link" data-t="collapse" aria-expanded="${!collapsed}">${collapsed ? 'Show task' : 'Hide'}</button></div>
-    ${collapsed ? '' : `<div class="tm-body">
-    ${flash ? `<p class="tm-done" role="status">✓ ${esc(flash)}</p>` : ''}
-    <p class="tm-title">${esc(title)}</p>${detail ? `<p class="tm-text">${esc(detail)}</p>` : ''}
-    ${a.taskStarted ? `<p class="tm-hint" id="tmHint" ${capReached(a) ? '' : 'hidden'}>You can move on whenever you like.</p>
-      <div class="tm-row"><button class="tm-btn" data-t="skip">I'm stuck, skip</button></div>`
-      : `<div class="tm-row"><button class="tm-btn tm-primary tm-big" data-t="start">Start task</button></div>`}</div>`}`;
+    <div class="tm-top"><span class="tm-step">Task ${i + 1} of ${TASKS.length}</span><span class="tm-dots" aria-hidden="true">${dots}</span></div>
+    <p class="tm-title">${esc(title)}</p>
+    ${a.taskStarted ? '<button class="tm-skip tm-act" data-t="skip">I\'m stuck, skip</button>' : '<button class="tm-btn tm-primary tm-act" data-t="start">Start task</button>'}
+    ${detail ? `<p class="tm-text">${esc(detail)}</p>` : ''}
+    ${a.taskStarted ? `<p class="tm-hint" id="tmHint" ${capReached(a) ? '' : 'hidden'}>You can move on whenever you like.</p>` : ''}`;
+  pulseOnChange(i, `Task ${i + 1} of ${TASKS.length}: ${task.instruction}`);
   scheduleCap(a);
 }
 
-// A short pulse whenever a new task appears, so the change can't be missed.
+// A short one-time highlight and a screen-reader announcement whenever a new task appears.
 let shownStep = null;
-function pulseOnChange(step) {
+function pulseOnChange(step, announce) {
   if (step === shownStep) return;
   shownStep = step;
   banner.classList.remove('tm-pulse'); void banner.offsetWidth; banner.classList.add('tm-pulse');
+  live.textContent = announce;
 }
 
 const capReached = (a) => a.taskStarted && a.currentTaskStartMs && Date.now() - a.currentTaskStartMs >= TESTING_OPTIONS.softTimeCapMs;
@@ -172,12 +181,11 @@ function onBannerClick(e) {
   const task = a && TASKS[a.taskIndex];
   const auto = () => { try { return task?.autoSuccess(taskEvents, safeState()); } catch { return null; } };
   switch (b.dataset.t) {
-    case 'collapse': banner.dataset.collapsed = banner.dataset.collapsed === '1' ? '0' : '1'; renderBanner(); return;
     case 'start': taskEvents = []; logger.startTask(task.id); break;
     case 'skip': logger.abandonTask(auto()); taskEvents = []; break;
     case 'finish': finishAll(); return;
     case 'again': downloadReport(banner.dataset.session); return;
-    case 'close': banner.remove(); banner = null; return;
+    case 'close': removeBanner(); return;
   }
   renderBanner();
 }
@@ -187,8 +195,9 @@ async function finishAll() {
   banner.dataset.finished = '1';
   const id = logger.endSession();
   banner.dataset.session = id || '';
-  banner.innerHTML = `<div class="tm-strip"><span class="tm-step">Study finished</span></div><div class="tm-body"><p class="tm-title">Thank you! You've finished the study.</p><p class="tm-sync" role="status">Making the report…</p></div>`;
-  const body = banner.querySelector('.tm-body');
+  banner.classList.add('tm-final');
+  banner.innerHTML = `<div class="tm-top"><span class="tm-step">Study finished</span></div><p class="tm-title">Thank you! You've finished the study.</p><p class="tm-sync" role="status">Making the report…</p>`;
+  const body = banner;
   const ok = id && (await downloadReport(id));
   banner.querySelector('.tm-sync').textContent = ok ? 'Your results PDF has downloaded.' : 'The PDF could not be made automatically. Use the Download PDF button below.';
   body.insertAdjacentHTML('beforeend', `<p class="tm-text"><b>Next:</b></p>
@@ -260,6 +269,7 @@ export function openSetup() {
       logger.startTask(TASKS[0].id); // go straight into task 1, no separate "Start task" step
       close();
       renderBanner();
+      window.scrollTo(0, 0); // on phones the button sits below the prototype; bring the prototype back into view
     });
     (dialog.querySelector('input') || dialog.querySelector('button'))?.focus();
   } catch (e) { console.warn('[testing] could not open setup', e); }
