@@ -124,22 +124,38 @@ function renderBanner() {
   if (banner.dataset.finished) return;
   const i = a.taskIndex, task = TASKS[i];
   // All tasks done: keep recording until someone presses Finish.
+  pulseOnChange(task ? i : 'all');
+  const dots = TASKS.map((_, k) => `<span class="tm-dot ${k < i ? 'done' : k === i ? 'now' : ''}"></span>`).join('');
   if (!task) {
-    banner.innerHTML = `<p class="tm-done" role="status">✓ All ${TASKS.length} tasks complete.</p>
-      <p class="tm-text">Still recording. Press <b>Finish</b> to end the run and download the PDF.</p>
-      <div class="tm-row"><button class="tm-btn tm-primary" data-t="finish">Finish</button></div>`;
+    banner.innerHTML = `<div class="tm-strip"><span class="tm-step">Study tasks complete</span><span class="tm-dots" aria-hidden="true">${dots}</span></div>
+      <div class="tm-body"><p class="tm-title">✓ All ${TASKS.length} tasks complete</p>
+      <p class="tm-text">Feel free to keep exploring. When you're ready, press <b>Finish</b> to end the study and download your results PDF.</p>
+      <div class="tm-row"><button class="tm-btn tm-primary tm-big" data-t="finish">Finish</button></div></div>`;
     return;
   }
   const collapsed = banner.dataset.collapsed === '1';
+  // "Record a rehearsal. Use the recording…" -> a large title and the instruction under it.
+  const cut = task.instruction.indexOf('. ');
+  const title = cut > 0 ? task.instruction.slice(0, cut) : task.instruction;
+  const detail = cut > 0 ? task.instruction.slice(cut + 2) : '';
   banner.innerHTML = `
-    <div class="tm-head"><span class="tm-step">Task ${i + 1} of ${TASKS.length}</span>
-      <button class="tm-link" data-t="collapse" aria-expanded="${!collapsed}">${collapsed ? 'Show' : 'Hide'}</button></div>
+    <div class="tm-strip"><span class="tm-step">Task ${i + 1} of ${TASKS.length}</span><span class="tm-dots" aria-hidden="true">${dots}</span>
+      <button class="tm-link" data-t="collapse" aria-expanded="${!collapsed}">${collapsed ? 'Show task' : 'Hide'}</button></div>
+    ${collapsed ? '' : `<div class="tm-body">
     ${flash ? `<p class="tm-done" role="status">✓ ${esc(flash)}</p>` : ''}
-    ${collapsed ? '' : `<p class="tm-text">${esc(task.instruction)}</p>
+    <p class="tm-title">${esc(title)}</p>${detail ? `<p class="tm-text">${esc(detail)}</p>` : ''}
     ${a.taskStarted ? `<p class="tm-hint" id="tmHint" ${capReached(a) ? '' : 'hidden'}>You can move on whenever you like.</p>
       <div class="tm-row"><button class="tm-btn" data-t="skip">I'm stuck, skip</button></div>`
-      : `<div class="tm-row"><button class="tm-btn tm-primary" data-t="start">Start task</button></div>`}`}`;
+      : `<div class="tm-row"><button class="tm-btn tm-primary tm-big" data-t="start">Start task</button></div>`}</div>`}`;
   scheduleCap(a);
+}
+
+// A short pulse whenever a new task appears, so the change can't be missed.
+let shownStep = null;
+function pulseOnChange(step) {
+  if (step === shownStep) return;
+  shownStep = step;
+  banner.classList.remove('tm-pulse'); void banner.offsetWidth; banner.classList.add('tm-pulse');
 }
 
 const capReached = (a) => a.taskStarted && a.currentTaskStartMs && Date.now() - a.currentTaskStartMs >= TESTING_OPTIONS.softTimeCapMs;
@@ -171,10 +187,11 @@ async function finishAll() {
   banner.dataset.finished = '1';
   const id = logger.endSession();
   banner.dataset.session = id || '';
-  banner.innerHTML = `<p class="tm-text"><b>Thank you!</b> You've finished the study.</p><p class="tm-sync" role="status">Making the report…</p>`;
+  banner.innerHTML = `<div class="tm-strip"><span class="tm-step">Study finished</span></div><div class="tm-body"><p class="tm-title">Thank you! You've finished the study.</p><p class="tm-sync" role="status">Making the report…</p></div>`;
+  const body = banner.querySelector('.tm-body');
   const ok = id && (await downloadReport(id));
   banner.querySelector('.tm-sync').textContent = ok ? 'Your results PDF has downloaded.' : 'The PDF could not be made automatically. Use the Download PDF button below.';
-  banner.insertAdjacentHTML('beforeend', `<p class="tm-text"><b>Next:</b></p>
+  body.insertAdjacentHTML('beforeend', `<p class="tm-text"><b>Next:</b></p>
     <ol class="tm-steps"><li>Send this PDF to the facilitator or a project member.</li><li>Make sure to fill out the questionnaire.</li></ol>
     <div class="tm-row">${id ? '<button class="tm-btn" data-t="again">Download PDF</button>' : ''}<a class="tm-btn tm-primary" href="${esc(TESTING_OPTIONS.formUrl)}" target="_blank" rel="noopener">Fill out the questionnaire</a><button class="tm-btn" data-t="close">Close</button></div>
     <p class="tm-sync">You can download the PDF again any time under "Start the study".</p>`);
@@ -240,6 +257,7 @@ export function openSetup() {
       hooks.goHome();
       logger.startSession(input);
       taskEvents = [];
+      logger.startTask(TASKS[0].id); // go straight into task 1, no separate "Start task" step
       close();
       renderBanner();
     });
