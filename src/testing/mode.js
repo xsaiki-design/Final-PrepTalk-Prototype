@@ -113,10 +113,10 @@ function maybeAdvance() {
 let sizeWatch = null, live = null;
 function mountBanner() {
   banner = el('<div class="tm-banner" data-test-ignore role="region" aria-label="Study task"></div>');
-  const lede = document.querySelector('aside .lede');
-  lede ? lede.after(banner) : document.body.appendChild(banner);
+  const logo = document.querySelector('aside h1');
+  logo ? logo.after(banner) : document.body.appendChild(banner);
   banner.addEventListener('click', onBannerClick);
-  document.documentElement.classList.add('tm-on');
+  document.documentElement.classList.add('tm-on', 'tm-running');
   sizeWatch = new ResizeObserver(() => banner && document.documentElement.style.setProperty('--tm-h', `${banner.offsetHeight}px`));
   sizeWatch.observe(banner);
   if (!live) { live = el('<div class="tm-sr" aria-live="polite" data-test-ignore></div>'); document.body.appendChild(live); }
@@ -124,7 +124,7 @@ function mountBanner() {
 function removeBanner() {
   sizeWatch?.disconnect(); sizeWatch = null;
   banner?.remove(); banner = null; shownStep = null;
-  document.documentElement.classList.remove('tm-on');
+  document.documentElement.classList.remove('tm-on', 'tm-running', 'tm-back');
   document.documentElement.style.removeProperty('--tm-h');
 }
 
@@ -193,6 +193,7 @@ function onBannerClick(e) {
 // After the last task: end the session and download its report.
 async function finishAll() {
   banner.dataset.finished = '1';
+  document.documentElement.classList.replace('tm-running', 'tm-back'); // the intro and the study button come back
   const id = logger.endSession();
   banner.dataset.session = id || '';
   banner.classList.add('tm-final');
@@ -268,7 +269,13 @@ export function openSetup() {
       taskEvents = [];
       logger.startTask(TASKS[0].id); // go straight into task 1, no separate "Start task" step
       close();
+      // Laptop: the intro text and the study button sink away, then the task card rises in its place.
+      const intro = matchMedia('(min-width:861px) and (prefers-reduced-motion:no-preference)').matches;
+      if (intro) document.documentElement.classList.add('tm-intro');
       renderBanner();
+      if (intro) setTimeout(() => { document.documentElement.classList.remove('tm-intro'); if (!banner) return;
+        banner.classList.add('tm-enter'); // shares the animation slot with the new-task pulse, so drop it once done
+        banner.addEventListener('animationend', () => banner?.classList.remove('tm-enter'), { once: true }); }, 420);
       window.scrollTo(0, 0); // on phones the button sits below the prototype; bring the prototype back into view
     });
     (dialog.querySelector('input') || dialog.querySelector('button'))?.focus();

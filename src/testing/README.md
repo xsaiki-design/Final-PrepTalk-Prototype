@@ -3,7 +3,7 @@
 Participants take part on their own: you send them the prototype link, they press **Start the study**, do three short tasks, and send you the PDF of results that downloads at the end. Nothing is uploaded and there is no database or server: everything stays in the browser on their device.
 
 - Participants enter their name, which appears on the PDF and in its file name.
-- The study doesn't change the app, apart from a task card while it runs. On a laptop it sits in the left column under the intro (never over the phone) and stays visible while scrolling. On a phone it's docked to the top of the screen, and the page is pushed down by its height so it never covers the prototype (whose tab bar is at the bottom).
+- The study doesn't change the app, apart from a task card while it runs. On a laptop, pressing Start the study fades out everything under the PrepTalk logo, the study button included, and the task card takes its place (never over the phone). Everything comes back after **Finish**. The card stays visible while scrolling. On a phone it's docked to the top of the screen, and the page is pushed down by its height so it never covers the prototype (whose tab bar is at the bottom).
 - Typed text and practice recordings are never logged, only taps, navigation and the events listed below.
 
 ## What participants do
@@ -25,7 +25,7 @@ Other details:
 - **The task is always shown:** progress, title and full instruction can't be hidden. A very long instruction scrolls inside the card, which is capped at 30% of a phone screen.
 - **Time cap:** after 3 minutes on one task the banner says "You can move on whenever you like". It never ends a task on its own.
 - **Reloads:** a refresh or accidental reload is fine; the study resumes on the same task with nothing lost.
-- **Stopping early:** press **Start the study** again and choose **End the study now and download the PDF**.
+- **Stopping early:** **Start the study** is hidden while a study runs, so it can't be started twice. To stop early, press **I'm stuck, skip** on each remaining task, then **Finish**. If the page is closed mid-study, reopening it resumes the study.
 - **Getting the PDF again:** **Start the study** also lists **Your results on this device**, newest first. Each shows the name and when it was completed (or "Not finished"), with **Download PDF** and **Change name** buttons. **Delete all results from this device** (pressed twice) clears the list.
 - **File names:** characters a browser won't allow in a file name are dropped there; the PDF itself keeps the full name.
 
