@@ -226,7 +226,8 @@ const screens={
   field('Planned length',`<div class="stepper"><button data-act="lenStep" data-d="-1" aria-label="One minute less">${I(P.minus)}</button>
     <label for="lenIn"><input id="lenIn" data-testid="planned-length" type="number" inputmode="numeric" min="1" max="120" step="1" value="${S.length}"><span class="small">min</span></label>
     <button data-act="lenStep" data-d="1" aria-label="One minute more">${I(P.plus)}</button></div>`)+
-  `<div class="recorder"><div class="wave${r=='on'?' on':''}" id="wave">${WAVE.map(h=>`<i style="height:${h}px"></i>`).join('')}</div>
+  `<p class="proto-note" role="note"><b>Prototype:</b> nothing is recorded or saved. You don't need to present out loud; just tap through.</p>
+  <div class="recorder"><div class="wave${r=='on'?' on':''}" id="wave">${WAVE.map(h=>`<i style="height:${h}px"></i>`).join('')}</div>
    <div class="timer" id="timer">${clock(S.secs)}</div>
    ${r=='review'?'<div class="busy"><i></i></div>':`<button class="recbtn ${r}" data-act="rec" data-testid="record-button" aria-label="${r=='on'?'Pause recording':r=='paused'?'Resume recording':'Start recording'}"><i></i></button>`}
    <p class="small center" role="status">${say}</p></div>
