@@ -32,7 +32,7 @@ npm run build
 
 ## Deploy on Vercel
 
-In Vercel, choose **Add New → Project** and import `xsaiki-design/PrepTalk`. It detects Vite, and `vercel.json` covers the rest. No settings or keys are needed.
+In Vercel, choose **Add New → Project** and import `xsaiki-design/Final-PrepTalk-Prototype`. It detects Vite, and `vercel.json` covers the rest. No settings or keys are needed.
 
 ## Project layout
 
