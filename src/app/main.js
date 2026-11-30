@@ -265,7 +265,7 @@ const screens={
   return head('Account','Your profile')+
   `<div class="who"><button class="avbtn" data-go="avatar" data-testid="profile-avatar" aria-label="Change avatar">${avatar(76)}</button><span class="t">${S.editName
     ?`<span style="display:flex;gap:8px"><input class="text-in" style="flex:1" id="nameInput" aria-label="Your name" value="${esc(S.name)}" maxlength="30"><button class="btn primary" style="width:auto" data-act="saveName">Save</button></span>`
-    :`<span class="name">${esc(S.name)}</span><span class="small">Level ${lvlOf(S.xp).n} · ${S.xp} XP</span><button class="link" data-act="editName">Edit name</button>`}</span></div>
+    :`<span class="name">${esc(S.name)}</span><span class="small">Level ${lvlOf(S.xp).n} · ${S.xp} XP</span><button class="link edit-name" data-act="editName">Edit name</button>`}</span></div>
   <div class="rows">${nrow({icon:'trophy',title:'Achievements',sub:`${BADGES.filter(won).length} of ${BADGES.length} badges · Level ${lvlOf(S.xp).n}`,attr:'data-go="achievements"'})}
    ${nrow({icon:'user',title:'Avatar',sub:`Hair: ${LOOKS.hair[S.hair]} · Accessory: ${acc}`,attr:'data-go="avatar"'})}
    ${nrow({icon:'bell',title:'Practice reminders',sub:S.rem.freq=='off'?'Off':'On · '+remWhen(),attr:'data-go="reminders"'})}

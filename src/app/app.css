@@ -189,6 +189,10 @@ svg.chart{width:100%;height:auto;display:block}
 .who .name{font:400 30px/1.05 var(--serif);color:var(--ink);letter-spacing:-.02em}
 .avbtn{background:none;border:0;padding:0;border-radius:50%;flex:none;line-height:0}
 .avbtn:active{transform:scale(.97)}
+/* Outlines mark the avatar and Edit name as tappable. */
+.avbtn{box-shadow:0 0 0 3px var(--surface),0 0 0 4.5px var(--forest);transition:box-shadow var(--t-out) var(--out)}
+.who .edit-name{align-self:flex-start;margin-top:8px;min-height:36px;padding:0 14px;border:1.5px solid var(--forest);border-radius:2px;background-image:none}
+@media (hover:hover) and (pointer:fine){.avbtn:hover{box-shadow:0 0 0 3px var(--surface),0 0 0 4.5px var(--terra)}.who .edit-name:hover{background:var(--sunk)}}
 .av .bgc{fill:var(--sunk)} .av .skin{fill:var(--surface);stroke:var(--ink);stroke-width:1.5} .av .ink{fill:var(--ink)} .av .st{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
 .avstage{display:grid;place-items:center;padding:28px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--sunk)}
 .opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
