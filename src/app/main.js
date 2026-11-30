@@ -48,7 +48,7 @@ const arrow=`<span class="arrow">${I(P.right)}</span>`;
 // Feedback that needs video (eye contact, gaze, what's on screen) carries noVideo: the text for an
 // audio-only practice, or null to leave it out. Suggestions mark it with a third value, true.
 const T={
- research:{name:'Research presentation',short:'Research',tone:'sage',icon:'book',blurb:'Share findings from a study, a project or a paper.',len:5,tip:'Pause briefly after a key finding.',score:72,
+ research:{name:'Research presentation',short:'Research',tone:'sage',icon:'book',blurb:'Share findings from a study, a project or a paper.',len:5,tip:'After you state a key finding, stay silent for about two seconds.',score:72,
   parts:[['Delivery',78,'mic'],['Message clarity',72,'lines'],['Audience engagement',66,'people']],
   sugg:[['Eye contact','Look up at the room after each figure, then glance back at your notes.',true],['Fillers','Swap the “um” before each result for a one-second pause.'],['Structure','Signpost as you go: “first”, “second”, “finally” before each finding.']],
   detail:[
