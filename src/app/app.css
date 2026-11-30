@@ -177,6 +177,14 @@ svg.chart{width:100%;height:auto;display:block}
 .recbtn.on{border-color:var(--terra-text)}
 .recbtn.on i{width:24px;height:24px;border-radius:2px;background:var(--terra-text)}
 .recbtn:active{transform:scale(.97)}
+/* Pretend camera preview. Live: a red frame and a REC badge so it's obvious video is recording. */
+.cam{position:relative;width:100%;aspect-ratio:4/3;max-height:190px;border-radius:4px;background:#2B332E;color:#5F6B64;display:grid;place-items:center;border:3px solid transparent}
+.cam.live{border-color:#D3302F}
+.cam-label{position:absolute;left:10px;top:8px;font-size:12px;font-weight:600;color:#C9CFCB}
+.rec-badge{position:absolute;left:8px;top:8px;display:inline-flex;align-items:center;gap:6px;background:#D3302F;color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 8px;border-radius:2px}
+.rec-badge i{width:8px;height:8px;background:#fff;animation:blink 1.2s steps(2) infinite}
+.seg button:disabled{cursor:not-allowed;opacity:.55}
+.field .small .ic{vertical-align:-2px}
 .busy{width:100%;height:2px;background:var(--line);overflow:hidden}
 .busy i{display:block;width:40%;height:100%;background:var(--terra);animation:busy 1.1s var(--io) infinite}
 @keyframes busy{from{transform:translateX(-100%)}to{transform:translateX(250%)}}

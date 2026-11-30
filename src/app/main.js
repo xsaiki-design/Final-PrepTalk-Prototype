@@ -43,38 +43,40 @@ const arrow=`<span class="arrow">${I(P.right)}</span>`;
 
 // Sample content, copied from the sketches. Each kind of talk keeps one dusty colour everywhere.
 // Suggestions coach delivery first, with one note on how the talk is organised.
+// Feedback that needs video (eye contact, gaze, what's on screen) carries noVideo: the text for an
+// audio-only practice, or null to leave it out. Suggestions mark it with a third value, true.
 const T={
  research:{name:'Research presentation',tone:'sage',icon:'book',blurb:'Pauses can help the audience absorb evidence.',tip:'Pause briefly after a key finding.',score:72,
   parts:[['Delivery',78,'mic'],['Message clarity',72,'lines'],['Audience engagement',66,'people']],
-  sugg:[['Eye contact','Look up at the room after each figure, then glance back at your notes.'],['Fillers','Swap the “um” before each result for a one-second pause.'],['Structure','Signpost as you go: “first”, “second”, “finally” before each finding.']],
+  sugg:[['Eye contact','Look up at the room after each figure, then glance back at your notes.',true],['Fillers','Swap the “um” before each result for a one-second pause.'],['Structure','Signpost as you go: “first”, “second”, “finally” before each finding.']],
   detail:[
-   {items:[{t:'00:42',label:'Eye contact',text:'You looked at your notes while explaining a key finding. Try looking up after each figure.',replay:'00:42'},
+   {items:[{t:'00:42',label:'Eye contact',text:'You looked at your notes while explaining a key finding. Try looking up after each figure.',replay:'00:42',noVideo:null},
            {t:'01:10',label:'Filler words',text:'Several “um”s before a result. Try a brief pause instead.',replay:'01:10'}]},
    {items:[{text:'Your main finding was clear. State why it is important before moving on to the next result.'}]},
    {items:[{text:'Pause after presenting evidence, to give listeners a chance to absorb it.'}]}]},
  pitch:{name:'Project pitch',tone:'rose',icon:'horn',blurb:'A pause before the key takeaway could help.',tip:'Pause before your key takeaway.',score:81,
   parts:[['Delivery',84,'mic'],['Persuasiveness',82,'target'],['Timing and pacing',78,'clock']],
-  sugg:[['Pause','Leave a full two-second pause right before the ask.'],['Eye contact','Hold your gaze on the camera for the whole ask.'],['Voice','Keep your volume steady through the main benefit, and raise it on purpose only.']],
+  sugg:[['Pause','Leave a full two-second pause right before the ask.'],['Eye contact','Hold your gaze on the camera for the whole ask.',true],['Voice','Keep your volume steady through the main benefit, and raise it on purpose only.']],
   detail:[
    {meta:'156 WPM (aim for 130–150 WPM) · volume range 8 dB',items:[{t:'00:35',text:'Voice volume rose by 8 dB during the main benefit. Keep measured variation.',replay:'00:35'}]},
-   {meta:'Camera-facing gaze: 71% · notes/slides: 29%',items:[{label:'Ask (44 sec)',text:'Camera gaze 62%; pre-ask pause 0.4 sec. Look toward the audience while making the ask, and leave a longer pause before it.',replay:'03:28'}]},
+   {meta:'Camera-facing gaze: 71% · notes/slides: 29%',metaNoVideo:'Pre-ask pause: 0.4 sec (aim for about 2 sec)',items:[{label:'Ask (44 sec)',text:'Camera gaze 62%; pre-ask pause 0.4 sec. Look toward the audience while making the ask, and leave a longer pause before it.',replay:'03:28',noVideo:'Pre-ask pause 0.4 sec. Leave a longer pause before the ask, and keep your voice level while you make it.'}]},
    {meta:'4:12 actual vs {target} target · problem 0:40 · solution 2:18 · ask 0:44',items:[{text:'Compare section times with your planned allocation.'}]}]},
  demo:{name:'Project demonstration',tone:'lav',icon:'screen',blurb:'Long silences mid-demo can lose the audience.',tip:'Narrate each action as you do it.',score:71,
-  parts:[['Delivery',72,'mic'],['Demo narration and orientation',72,'bubble'],['Step pacing',68,'steps']],
+  parts:[['Delivery',72,'mic'],['Demo narration and orientation',72,'bubble'],['Step pacing',68,'steps',true]],
   sugg:[['Pace','Slow to about 120 words a minute while you click through the demo.'],['Narration','Say what you are about to do before each action, so no silence runs long.'],['Structure','Group the demo into three steps and name each one as you start it.']],
   detail:[
    {meta:'175 WPM (aim for 110–120 WPM) · 5 fillers/min',items:[{t:'00:35',text:'Rate reached 190 WPM during the feature walkthrough, until 00:50. Slow your narration when demonstrating actions.',replay:'00:35'}]},
-   {meta:'Actions narrated 50% of demo time.',items:[{t:'02:10',text:'Demo action ran silently for 12 seconds. Narrate longer actions while they run.',replay:'02:10'}]},
+   {meta:'Actions narrated 50% of demo time.',metaNoVideo:'Longest silence: 12 seconds',items:[{t:'02:10',text:'Demo action ran silently for 12 seconds. Narrate longer actions while they run.',replay:'02:10',noVideo:'You went silent for 12 seconds. Keep narrating while longer actions run.'}]},
    {meta:'8.4 seconds average per step · range 2–21 seconds',items:[{text:'Step 4 stayed on the screen for 21 seconds.',replay:'Step 4'}]}]}
 };
 // What each skill score is built from. Shown by "How we score this" on a session.
 const HOW={
- 'Delivery':['Your speaking rate in words per minute, against the range for this kind of talk','Filler words such as “um” and “uh” per minute','How much your volume varies, and whether it drops at the end of sentences','How often you look up at the audience or camera rather than at your notes'],
+ 'Delivery':['Your speaking rate in words per minute, against the range for this kind of talk','Filler words such as “um” and “uh” per minute','How much your volume varies, and whether it drops at the end of sentences',{text:'How often you look up at the audience or camera rather than at your notes',noVideo:null}],
  'Message clarity':['Whether each key point is stated plainly before its evidence','Signposting words that tell the audience where you are (“first”, “next”, “finally”)','Long or nested sentences that are hard to follow out loud'],
- 'Audience engagement':['Pauses after key points, which give listeners time to absorb them','Eye contact spread across the room','Questions or direct address to the audience'],
- 'Persuasiveness':['Eye contact and a level voice while you make the ask','A pause before the key takeaway','Whether the benefit is said before the details'],
+ 'Audience engagement':['Pauses after key points, which give listeners time to absorb them',{text:'Eye contact spread across the room',noVideo:null},'Questions or direct address to the audience'],
+ 'Persuasiveness':[{text:'Eye contact and a level voice while you make the ask',noVideo:'A level voice while you make the ask'},'A pause before the key takeaway','Whether the benefit is said before the details'],
  'Timing and pacing':['Your total time against your planned length','Time spent in each section (problem, solution, ask)','Speaking rate across the talk'],
- 'Demo narration and orientation':['Share of on-screen actions you describe while they happen','Silences longer than 5 seconds during an action','Telling viewers what they are about to see'],
+ 'Demo narration and orientation':[{text:'Share of on-screen actions you describe while they happen',noVideo:null},'Silences longer than 5 seconds during an action','Telling viewers what they are about to see'],
  'Step pacing':['Average time each demo step stays on screen','Steps that run much longer or shorter than the rest','A short hold after each result so viewers can see it']};
 const WEEKS=['Jun 5','Jun 12','Jun 19','Jun 26'];
 const LOOKS={hair:['None','Long','Short','Spiky'],glasses:['None','Round','Shades','Square'],hat:['None','Top hat','Cap','Headphones']};
@@ -84,9 +86,9 @@ const LEVEL_REWARDS=['Your profile and avatar','Glasses for your avatar','Hats f
 const lvlOf=xp=>{let n=1;LEVELS.forEach((t,i)=>{if(xp>=t)n=i+1});const cur=LEVELS[n-1],next=LEVELS[n]??null;return {n,cur,next,pct:next?(xp-cur)/(next-cur)*100:100,toGo:next?next-xp:0}};
 
 let sid=0;
-const sess=(name,type,date,score,len)=>({id:++sid,name,type,date,score,len});
-const S={screen:'home',name:'Eiqan Ahmed',xp:420,streak:2,reviews:3,type:null,length:5,rec:'idle',secs:0,entered:false,
-  sessions:[sess('Final research talk','research','Jun 26',77,8),sess('App walkthrough','demo','Jun 22',76,5),sess('Thesis update','research','Jun 18',72,10),sess('Startup pitch v2','pitch','Jun 17',81,4),
+const sess=(name,type,date,score,len,video=false)=>({id:++sid,name,type,date,score,len,video});
+const S={screen:'home',name:'Eiqan Ahmed',xp:420,streak:2,reviews:3,type:null,length:5,video:0,rec:'idle',secs:0,entered:false,
+  sessions:[sess('Final research talk','research','Jun 26',77,8,true),sess('App walkthrough','demo','Jun 22',76,5,true),sess('Thesis update','research','Jun 18',72,10),sess('Startup pitch v2','pitch','Jun 17',81,4,true),
    sess('Methods section','research','Jun 15',68,6),sess('Startup pitch v1','pitch','Jun 12',74,4),sess('Sprint demo','demo','Jun 9',71,5),sess('Lit review dry run','research','Jun 3',62,7)],
   cur:null,from:'history',q:'',show:{research:true,pitch:true,demo:true},renaming:false,bonus:false,modal:null,pending:null,leaveOK:false,
   editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'hair',hair:0,glasses:0,hat:0,badgeDates:{}};
@@ -164,8 +166,13 @@ const clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStar
 const fmtTime=v=>{const[h,m]=(v||'10:00').split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+' '+(h<12?'AM':'PM')};
 const remWhen=()=>{const r=S.rem;return r.freq=='hourly'?'Every hour':(r.freq=='daily'?'Daily':r.day)+' at '+fmtTime(r.time)};
 // A session's skill scores follow its overall score.
-const partsOf=s=>{const t=T[s.type],d=s.score-t.score;return t.parts.map(([n,v,ic])=>[n,Math.max(0,Math.min(100,v+d)),ic])};
-const suggList=t=>`<ul class="sugg">${t.sugg.map(([k,v])=>`<li><span class="k">${k}</span><span>${v}</span></li>`).join('')}</ul>`;
+// [name, score, icon, index into detail]; skills that need video are left out of audio-only sessions.
+const partsOf=s=>{const t=T[s.type],d=s.score-t.score;return t.parts.map(([n,v,ic,vid],i)=>[n,Math.max(0,Math.min(100,v+d)),ic,i,vid]).filter(p=>s.video||!p[4])};
+// Feedback text for this session: video sessions get it all; audio-only ones get noVideo where set (null hides it).
+const fb=(s,text,noVideo)=>s.video||noVideo===undefined?text:noVideo;
+const recLabel=s=>s.video?'Audio + video':'Audio only';
+const audioNote=s=>s.video?'':`<p class="proto-note" role="note"><b>Audio only:</b> feedback that needs video, like eye contact and gaze, isn't included for this practice.</p>`;
+const suggList=(t,s)=>`<ul class="sugg">${t.sugg.filter(x=>s.video||!x[2]).map(([k,v])=>`<li><span class="k">${k}</span><span>${v}</span></li>`).join('')}</ul>`;
 const titleRow=s=>S.renaming?`<div class="rename"><input class="text-in" id="renameIn" aria-label="Session name" value="${esc(s.name)}" maxlength="40"><button class="btn primary" data-act="saveRename">Save</button></div>`
   :`<div class="titlerow"><h1>${esc(s.name)}</h1><button class="link" data-act="rename">Rename</button></div>`;
 const xpBlock=()=>{const L=lvlOf(S.xp);return `<div class="xp"><div class="rowb"><span class="lvl"><span class="eyebrow">Level</span><span class="num">${L.n}</span></span><span class="small">${S.xp}${L.next?' / '+L.next:''} XP</span></div>
@@ -206,13 +213,13 @@ const screens={
  session(){
   const s=S.cur,t=T[s.type],parts=partsOf(s),target=s.len+':00';
   return back(S.from,S.from=='results'?'Results':'Practice history')+
-  `<div class="head"><span class="eyebrow">${t.name} · ${s.date}</span>${titleRow(s)}</div>
-  <div class="hero" style="grid-template-columns:auto minmax(0,1fr)"><span class="num" style="font-size:88px;letter-spacing:-.03em">${s.score}</span><p class="small" style="padding-bottom:10px">out of 100, across all skill areas</p></div>`+
-  parts.map(([n,v,ic],i)=>{const d=t.detail[i];return `<section class="sec"><div class="rows">${nrow({tone:t.tone,icon:ic,title:n,extra:line(v),right:score(v)})}</div>
+  `<div class="head"><span class="eyebrow">${t.name} · ${s.date} · ${recLabel(s)}</span>${titleRow(s)}</div>
+  <div class="hero" style="grid-template-columns:auto minmax(0,1fr)"><span class="num" style="font-size:88px;letter-spacing:-.03em">${s.score}</span><p class="small" style="padding-bottom:10px">out of 100, across all skill areas</p></div>`+audioNote(s)+
+  parts.map(([n,v,ic,i])=>{const d=t.detail[i],meta=fb(s,d.meta,d.metaNoVideo),items=d.items.map(it=>({...it,text:fb(s,it.text,it.noVideo)})).filter(it=>it.text);return `<section class="sec"><div class="rows">${nrow({tone:t.tone,icon:ic,title:n,extra:line(v),right:score(v)})}</div>
    <button class="link meta" data-act="howScore" data-skill="${n}" data-testid="how-we-score">How we score this</button>
-   ${d.meta?`<p class="small meta">${d.meta.replace('{target}',target)}</p>`:''}
-   <div class="notes">${d.items.map(it=>`<div class="note">${it.t?`<span class="tc">${it.t}</span>`:''}<p>${it.label?`<b>${it.label}.</b> `:''}${it.text}</p>${it.replay?`<button class="replay" data-act="replay" data-at="${it.replay}" data-testid="replay-${it.replay.replace(/\W+/g,'')}">${I(P.play,14)}Replay ${it.replay}</button>`:''}</div>`).join('')}</div></section>`}).join('')+
-  `<section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t)}</section>
+   ${meta?`<p class="small meta">${meta.replace('{target}',target)}</p>`:''}
+   <div class="notes">${items.map(it=>`<div class="note">${it.t?`<span class="tc">${it.t}</span>`:''}<p>${it.label?`<b>${it.label}.</b> `:''}${it.text}</p>${it.replay?`<button class="replay" data-act="replay" data-at="${it.replay}" data-testid="replay-${it.replay.replace(/\W+/g,'')}">${I(P.play,14)}Replay ${it.replay}</button>`:''}</div>`).join('')}</div></section>`}).join('')+
+  `<section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t,s)}</section>
   <button class="btn primary" data-act="again">Practise this talk again</button>`;
  },
  choose(){
@@ -221,13 +228,16 @@ const screens={
  },
  practice(){
   const t=T[S.type],r=S.rec,started=r!='idle'||S.secs>0;
-  const say={idle:'Tap to start. PrepTalk will review all skill areas.',on:'Recording. Tap to pause.',paused:'Paused. Tap to resume.',review:'Reviewing your practice…'}[r];
+  const what=S.video?'video and audio':'audio';
+  const say={idle:`Tap to start. PrepTalk will record ${what}.`,on:`Recording ${what}. Tap to pause.`,paused:'Paused. Tap to resume.',review:'Reviewing your practice…'}[r];
   return back('choose','Choose a talk')+head('Step 2 of 3',t.name,t.tip)+
   field('Planned length',`<div class="stepper"><button data-act="lenStep" data-d="-1" aria-label="One minute less">${I(P.minus)}</button>
     <label for="lenIn"><input id="lenIn" data-testid="planned-length" type="number" inputmode="numeric" min="1" max="120" step="1" value="${S.length}"><span class="small">min</span></label>
     <button data-act="lenStep" data-d="1" aria-label="One minute more">${I(P.plus)}</button></div>`)+
+  field('Recording',`<div class="seg" role="group" aria-label="Recording">${[[0,'Audio only'],[1,'Audio + video']].map(([v,l])=>`<button data-set="video:${v}" data-testid="rec-${v?'video':'audio'}" aria-pressed="${S.video==v}" ${started?'disabled':''}>${l}</button>`).join('')}</div>
+    <p class="small">${I(P.mic,14)} Audio is always recorded: your feedback is built from your voice. ${S.video?'Video adds eye contact and gaze feedback.':'Add video to also get eye contact and gaze feedback.'}${started?' Locked once you start.':''}</p>`)+
   `<p class="proto-note" role="note"><b>Prototype:</b> nothing is recorded or saved. You don't need to present out loud; just tap through.</p>
-  <div class="recorder"><div class="wave${r=='on'?' on':''}" id="wave">${WAVE.map(h=>`<i style="height:${h}px"></i>`).join('')}</div>
+  <div class="recorder">${S.video?`<div class="cam${r=='on'?' live':''}" data-testid="camera">${I(P.user,56,1.25)}${r=='on'?'<span class="rec-badge" role="status"><i></i>REC · video</span>':`<span class="cam-label">Camera ${r=='paused'?'paused':'preview'}</span>`}</div>`:''}<div class="wave${r=='on'?' on':''}" id="wave">${WAVE.map(h=>`<i style="height:${h}px"></i>`).join('')}</div>
    <div class="timer" id="timer">${clock(S.secs)}</div>
    ${r=='review'?'<div class="busy"><i></i></div>':`<button class="recbtn ${r}" data-act="rec" data-testid="record-button" aria-label="${r=='on'?'Pause recording':r=='paused'?'Resume recording':'Start recording'}"><i></i></button>`}
    <p class="small center" role="status">${say}</p></div>
@@ -235,11 +245,11 @@ const screens={
  },
  results(){
   const s=S.cur,t=T[s.type];
-  return `<div class="head"><span class="eyebrow">Step 3 of 3 · ${t.name}</span>${titleRow(s)}</div>
+  return `<div class="head"><span class="eyebrow">Step 3 of 3 · ${t.name} · ${recLabel(s)}</span>${titleRow(s)}</div>
   <div class="hero" style="grid-template-columns:auto minmax(0,1fr);align-items:end"><span class="num" style="font-size:96px;letter-spacing:-.03em">${s.score}</span>
-    <p class="small" style="padding-bottom:10px">out of 100, across all skill areas</p></div>
+    <p class="small" style="padding-bottom:10px">out of 100, across all skill areas</p></div>${audioNote(s)}
   <section class="sec"><h2 class="eyebrow">Score by skill</h2><div class="rows">${partsOf(s).map(([n,v,ic])=>nrow({tone:t.tone,icon:ic,title:n,extra:line(v),right:score(v),attr:'data-act="review"'})).join('')}</div></section>
-  <section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t)}</section>
+  <section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t,s)}</section>
   <div class="stack"><button class="btn primary" data-act="review" data-testid="review-feedback">Review feedback</button><button class="btn" data-go="home">Done</button></div>`;
  },
  progress(){
@@ -294,7 +304,7 @@ const dialogs={
  discard:()=>`<h2 id="dlgT">Discard this session?</h2><p>Are you sure you want to discard this session? Your recording so far will be lost.</p>
   <div class="stack"><button class="btn danger" data-act="discard" data-testid="discard-session">Discard session</button><button class="btn" data-act="closeModal" data-testid="keep-practising">Keep practising</button></div>`,
  howScore:skill=>`<span class="eyebrow">How we score this</span><h2 id="dlgT">${skill}</h2><p>Your score out of 100 comes from:</p>
-  <ul class="sugg">${HOW[skill].map(x=>`<li style="grid-template-columns:1fr"><span>${x}</span></li>`).join('')}</ul>
+  <ul class="sugg">${HOW[skill].map(x=>typeof x=='string'?x:fb(S.cur||{video:true},x.text,x.noVideo)).filter(Boolean).map(x=>`<li style="grid-template-columns:1fr"><span>${x}</span></li>`).join('')}</ul>
   <p class="small">Each measure is compared with what works for this kind of talk, then combined into one score.</p>
   <button class="btn" data-act="closeModal" data-testid="how-we-score-close">Close</button>`,
  badge:id=>{const b=BADGES.find(x=>x.id==id),on=won(b);
@@ -351,11 +361,11 @@ const setLen=v=>{v=Math.round(+v);S.length=Math.min(120,Math.max(1,isFinite(v)&&
 const acts={
  pickType(el){startPractice(el.dataset.type)},
  lenStep(el){setLen(S.length+ +el.dataset.d)},
- rec(){if(S.rec=='on'){stopRec();S.rec='paused';render();hooks.event('record_pause')}else{const ev=S.rec=='paused'?'record_resume':'record_start';S.rec='on';render();tick();hooks.event(ev)}},
+ rec(){if(S.rec=='on'){stopRec();S.rec='paused';render();hooks.event('record_pause')}else{const ev=S.rec=='paused'?'record_resume':'record_start';S.rec='on';render();tick();hooks.event(ev,{detail:S.video?'audio + video':'audio only'})}},
  finish(){
   stopRec();S.rec='review';render();hooks.event('record_finish',{detail:`${S.secs}s recorded`});
   setTimeout(()=>{if(S.rec!='review'||S.screen!='practice')return;
-   const t=T[S.type],s=sess(`${t.name} practice`,S.type,'Today',t.score,S.length);
+   const t=T[S.type],s=sess(`${t.name} practice`,S.type,'Today',t.score,S.length,!!S.video);
    S.cur=s;S.bonus=true;S.leaveOK=true;go('results');
    reward(()=>{S.sessions.unshift(s);S.xp+=60;S.streak+=1});   // +50 for the practice, +10 for the streak day
   },1500);
