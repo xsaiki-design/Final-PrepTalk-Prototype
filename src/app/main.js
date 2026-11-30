@@ -273,7 +273,7 @@ const screens={
   const s=S.cur,t=T[s.type];
   return `<div class="head"><span class="eyebrow">Step 3 of 3 · ${t.name} · ${recLabel(s)}</span>${titleRow(s)}</div>
   <div class="hero" style="grid-template-columns:auto minmax(0,1fr);align-items:end"><span class="num" style="font-size:96px;letter-spacing:-.03em">${s.score}</span>
-    <p class="small" style="padding-bottom:10px">out of 100, across all skill areas</p></div>${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div>${c.go||i==S.celebrate.length-1?`<div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-go2="${c.go}" data-testid="celebrate-go">${c.goLabel}</button>`:''}${i==S.celebrate.length-1?'<button class="btn small-btn" data-act="celebrated" data-testid="celebrate-ok">Nice!</button>':''}</div>`:''}</div>`).join('')}${audioNote(s)}
+    <p class="small" style="padding-bottom:10px">out of 100, across all skill areas</p></div>${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
   <section class="sec"><h2 class="eyebrow">Score by skill</h2><div class="rows">${partsOf(s).map(([n,v,ic,i])=>nrow({tone:t.tone,icon:ic,title:n,extra:line(v),right:score(v),attr:`data-act="review" data-sec="${i}"`})).join('')}</div></section>
   <section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t,s)}</section>
   <div class="stack"><button class="btn primary" data-act="review" data-testid="review-feedback">Review feedback</button><button class="btn" data-go="home">Done</button></div>`;
@@ -395,7 +395,8 @@ const acts={
  pickType(el){startPractice(el.dataset.type)},
  shuffle(){S.prompt=(S.prompt+1+Math.floor(Math.random()*(PROMPTS.length-1)))%PROMPTS.length;$('promptText').textContent=PROMPTS[S.prompt]},
  toggleType(el){S.show[el.dataset.type]=!S.show[el.dataset.type];refreshHistory()},
- celebrated(el){S.celebrate.forEach(c=>hooks.event('points_notification_dismissed',{detail:c.title+' (closed)'}));S.celebrate=[];if(el.dataset.go2){S.avTab='outfit';go(el.dataset.go2)}else render()},
+ celebrated(el){const [c]=S.celebrate.splice(+el.dataset.i,1);hooks.event('points_notification_dismissed',{detail:c.title+' (closed)'});   // closes only this card
+  if(el.dataset.go2){S.avTab='outfit';go(el.dataset.go2)}else{const sc=$('screen'),y=sc.scrollTop;render();sc.scrollTop=y}},
  lenStep(el){setLen(S.length+ +el.dataset.d)},
  rec(){if(S.rec=='on'){stopRec();S.rec='paused';render();hooks.event('record_pause')}else{const ev=S.rec=='paused'?'record_resume':'record_start';S.rec='on';render();tick();hooks.event(ev,{detail:S.video?'audio + video':'audio only'})}},
  finish(){
