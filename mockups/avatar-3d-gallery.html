@@ -19,8 +19,9 @@
 <p>Every hat, hair, facial hair, glasses and outfit, rendered by the same code the app uses.</p>
 <div id="out"></div>
 <script type="module">
-import {snapshot} from '../src/app/avatar/avatar3d.js';
+import {init,snapshot} from '../src/app/avatar/avatar3d.js';
 import {OPTS,HEADS,CLOTH,HAIRC,PRESETS} from '../src/app/avatar/catalog.js';
+await init();
 const base={head:HEADS[0][2],eyes:'bead',mouth:'smile',brows:'soft',cheeks:'blush',hat:'none',hair:'none',beard:'none',glasses:'none',outfit:'tee',
   topColor:CLOTH[0][2],bottomColor:CLOTH[1][2],hatColor:CLOTH[4][2],hairColor:HAIRC[1][2]};
 const heads=HEADS.map(h=>h[2]);

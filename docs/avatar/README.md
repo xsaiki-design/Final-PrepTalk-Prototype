@@ -1,0 +1,54 @@
+# PrepTalk avatar
+
+The in-app avatar is a 3D figure modelled and rigged in Blender, then recoloured, dressed, posed and rendered with three.js.
+
+- `reference.png`: the target character sheet. It is the source of truth for shape, proportions, material and lighting.
+- `current.png`: the previous avatar, for comparison.
+- `render.png`: the latest render of the same 8 views.
+- `compare.png`: the reference (top) above the latest render (bottom).
+
+## How it's built
+
+| Step | Where |
+|---|---|
+| Model and rig (Blender, Python) | `tools/avatar/build_avatar.py` writes `src/app/avatar/avatar.glb` |
+| Load, recolour, outfits, hats, face, poses, lighting | `src/app/avatar/avatar3d.js` |
+| Face drawing (eyes, brows, mouth, blush) | `src/app/avatar/face2d.js` |
+| Options, colours, unlock costs | `src/app/avatar/catalog.js` |
+| Visual check of 8 views next to the reference | `dev/avatar-sheet.html` (add `?compare`) |
+| Every hat, outfit and face option | `mockups/avatar-3d-gallery.html` |
+
+The model is generated from numbers in the script. Change the script and rebuild; never hand-edit the `.glb`.
+
+```bash
+pip install bpy            # Blender as a Python module (bpy 5.3 needs Python 3.13)
+python tools/avatar/build_avatar.py
+```
+
+Then run `npm run dev` and open `/dev/avatar-sheet.html?compare` to check the result against the reference.
+
+### Model
+
+- Units: total height 2.0, origin at the floor centre. Measured from the reference front view (about 220 px per unit).
+- Head: a soft bun (superellipsoid), 1.30 wide, 1.02 tall, 1.15 deep. It is widest just below its middle, with a domed top and a narrower, rounded bottom resting on the collar.
+- Face: a decal shell over the front of the head with UVs projected from the front. It is painted at runtime from a canvas, so expressions and blinks swap instantly.
+- Named materials: `skin`, `shirt`, `trousers`, `shoeUpper`, `shoeSole`, `face`.
+- Rig: `root > hips > spine > head`, `spine > shoulder.L/R > hand.L/R`, `hips > thigh.L/R > shin.L/R > foot.L/R`. Meshes are bone-parented, so each part moves rigidly like a vinyl toy. At load time the bones become axis-aligned pivots, so poses are simple rotations.
+- About 39,800 triangles in total. The `.glb` is about 900 KB and loads lazily.
+
+### Rendering
+
+- ACES Filmic tone mapping and sRGB output, with `RoomEnvironment` through PMREM for soft reflections.
+- A warm key light from the upper front left (VSM soft shadows), a hemisphere fill and a rim light from behind right.
+- A blurred depth contact shadow under the feet, and GTAO ambient occlusion on the editor stage and the dev sheet.
+- Procedural normal maps: soft noise on the skin (clay) and a fine weave on the fabric.
+- Poses (`idle`, `cheer`, `wave`, `sit`, `step`) are data in `POSES`, each with a matching expression. Motion marks are drawn as sprites.
+- Editor stage: drag to spin (horizontal only), breathing, random blinks, a hop with squash on each change, and a spring tween between poses. It is throttled to about 30 fps, and shadows refresh only while something moves. With `prefers-reduced-motion`, only the blinks remain.
+- Small avatars (profile, tab icon, Results, option thumbnails) are cached PNG snapshots. They render one per frame, so screens never stall.
+
+## Remaining differences from the reference
+
+- Raised hands (cheer, wave, step) sit a little lower and closer to the head than in the reference. The short arms limit how far they can reach.
+- The sit pose reads stubbier: the reference shows longer, splayed legs with visible sole treads.
+- The t-shirt renders slightly cooler and whiter than the reference's warm cream, and the fabric folds are softer.
+- There is no tread pattern on the sneaker soles yet, and no trouser crease.
