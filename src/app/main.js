@@ -169,6 +169,54 @@ function badgeArt(b,size){
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${shape}<g transform="translate(${32-11} ${cy-11}) scale(.917)" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${P[b.icon]}"/></g>
    ${on?'':`<g transform="translate(44 44)"><circle cx="8" cy="8" r="9" fill="var(--surface)" stroke="var(--line)"/><g transform="translate(3 3) scale(.42)" fill="none" stroke="var(--mute)" stroke-width="3" stroke-linecap="round"><path d="${P.lock}"/></g></g>`}</svg>`;
 }
+// Faces: soft smile by default, a grin (happy closed eyes) when cheering, a flatter mouth for rough runs.
+const face=f=>(f=='grin'?'<path class="st" d="M26.3 25.6q1.7-1.8 3.4 0M34.3 25.6q1.7-1.8 3.4 0"/>'
+  :'<circle class="ink" cx="28" cy="25.4" r="1.9"/><circle class="ink" cx="36" cy="25.4" r="1.9"/><circle fill="#fff" cx="28.6" cy="24.7" r=".65"/><circle fill="#fff" cx="36.6" cy="24.7" r=".65"/>')+
+  '<ellipse fill="#F29A9A" opacity=".55" cx="25" cy="29.2" rx="2.1" ry="1.2"/><ellipse fill="#F29A9A" opacity=".55" cx="39" cy="29.2" rx="2.1" ry="1.2"/>'+
+  (f=='grin'?'<path class="ink" d="M29 29h6a3 3 0 0 1-6 0z"/>':f=='flat'?'<path class="st" d="M30 30.4h4"/>':'<path class="st" d="M30 29.6q2 1.6 4 0"/>');
+
+/* The avatar's voice. Character brief: the friend in the front row. They've sat through a lot of talks,
+   they're on your side, and they're a little dry. They notice small things and don't gush; their warmth
+   shows in paying attention, not in exclamation marks.
+   Rules: at most one "!" per screen (usually none). Specifics, not adjectives. Never quote metric names.
+   About 12 words. No fake feelings. Honest about bad runs. Compare people with themselves.
+   Some moments get a nod and no words. The feedback cards stay neutral: the avatar reacts, it doesn't grade. */
+const SAY={
+ first:['First {kind} on record. Now there’s something to beat.','Nothing to compare this {kind} to yet. Next time there will be.','New one for you. Decent place to start.','Your first {kind}. The next one gets measured against it.'],
+ better:['Up {d} points on your last {kind}.','{D} points better than last time. Noticed.','That beat your last {kind} by {d}.','Last {kind} was {p}. This one was {v}.','Tighter than last time. Up {d}.'],
+ worse:['Down {d} from your last {kind}. The start still held up.','A bit behind last time. It happens.','{D} points under last time. Same talk tomorrow?','Last time was {p}. This was {v}. One off day.'],
+ even:['Same score as last time. Steady.','Right where you were last time.','Level with your last {kind}. Consistent.'],
+ rough:['That one got away from you a bit. Same talk again?','Rough one. The opening was fine, though.','Not your best run. Everyone has those.','Shaky in the middle. Worth one more go.'],
+ again:['Second time through this one. The tricky bit went smoother.','Same talk again. You sounded surer of it.','You’ve done this one before. It shows in the pace.','Back to this talk. Fewer stumbles this time.'],
+ group:['Handoffs were quicker than I expected.','You all told one story. That’s the hard part.','Nobody talked over anybody. Rarer than you’d think.','Sounded like a group that had practised together.'],
+ notice:{research:['You stated the question in your first sentence.','You asked the room a question. People look up for that.','You paused after the main finding. It landed.'],
+  pitch:['You got to the point in 15 seconds. Nice.','You backed the main benefit with a number.','The pause before the ask helped.'],
+  demo:['You said what the demo would show before starting.','You named each step as you went. Easy to follow.','Steps one to three moved at a good clip.'],
+  prompt:['You started talking within three seconds.','You kept going without long stops.','You finished right around your planned length.']}};
+const KIND={research:'research talk',pitch:'pitch',demo:'demo',prompt:'quick practice'};
+const lookName=(k,i)=>(LOOKS[k][i]+(k=='glasses'?' glasses':k=='hair'?' hair':'')).toLowerCase();
+const NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const word=n=>n<=10?NUM[n]:String(n);
+const fill=(line,v)=>line.replace(/\{(\w+)\}/g,(m,k)=>k=='D'?(w=>w[0].toUpperCase()+w.slice(1))(word(v.d)):k=='d'?word(v.d):v[k]);
+// What the avatar says about one practice: rotates through variants by practice number, and every
+// fourth practice it just gives a thumbs up. null line = no bubble.
+function sayFor(s){
+  const i=S.sessions.indexOf(s),n=S.sessions.length-i,older=S.sessions.slice(i+1),kind=KIND[s.type];
+  if(n%4==0)return {pose:'wave',face:'soft',line:null};
+  const prev=older.find(x=>x.type==s.type),again=s.type!='prompt'&&older.find(x=>x.name==s.name),d=prev?s.score-prev.score:0;
+  const [pool,pose,fc]=s.score<65?[SAY.rough,'idle','flat']:again?[SAY.again,'wave','soft']:!prev?[SAY.first,'wave','soft']
+   :d<0?[SAY.worse,'idle','soft']:n%2==0?[s.group>1?SAY.group:SAY.notice[s.type],'wave','soft']
+   :[d>0?SAY.better:SAY.even,d>=5?'cheer':'wave',d>=5?'grin':'soft'];
+  return {pose,face:fc,line:fill(pool[n%pool.length],{kind,d:Math.abs(d),p:prev?.score,v:s.score})};
+}
+const avSpot=({pose,face:fc,line},id)=>`<div class="avreact ${pose}" data-testid="${id}" data-pose="${pose}">${avatar(72,{pose,face:fc})}${line?`<p class="bubble">${line}</p>`:'<span class="sr-only">Your avatar gives a thumbs up.</span>'}</div>`;
+// Progress and Achievements: one line about you over time, or what's next.
+const sayProgress=()=>{const ss=S.sessions,first=ss.at(-1),last=ss[0],d=last.score-first.score;
+  return S.streak>=2&&ss.length%2==0?{pose:'wave',face:'soft',line:`${(w=>w[0].toUpperCase()+w.slice(1))(word(S.streak))} days in a row. That’s how it gets easy.`}
+   :d>0?{pose:'cheer',face:'grin',line:`Your latest practice beat your first by ${word(d)} points.`}:{pose:'idle',face:'soft',line:'Your first practice is still the one to beat. Not for long.'}};
+const nextLook=()=>Object.keys(UNLOCK).flatMap(c=>UNLOCK[c].map((x,i)=>[x,c,i])).filter(([x])=>x>S.xp).sort((a,b)=>a[0]-b[0])[0];
+const sayAchieve=()=>{const nx=nextLook();if(!nx)return {pose:'cheer',face:'grin',line:'Everything’s unlocked. Now you’re just showing off.'};
+  const go=nx[0]-S.xp;return {pose:'wave',face:'soft',line:`${go} XP to the ${lookName(nx[1],nx[2])}. ${go<=60?'One more practice covers it.':'A few more practices.'}`}};
 function avatar(size,o){
   o=Object.assign({hair:S.hair,glasses:S.glasses,hat:S.hat,outfit:S.outfit,skin:S.skin,hairc:S.hairc,top:S.top,bgc:S.bgc},o);
   const hc=COLS.hairc[o.hairc];
@@ -186,7 +234,10 @@ function avatar(size,o){
     '<path class="ink" d="M22 18c0-6 4-9 10-9s10 3 10 9z"/><rect class="ink" x="38" y="15.5" width="11" height="3" rx="1.5"/>',
     '<path class="st" d="M21 27c0-8 5-13 11-13s11 5 11 13"/><rect class="ink" x="18" y="24" width="5" height="8" rx="2"/><rect class="ink" x="41" y="24" width="5" height="8" rx="2"/>'][o.hat];
   return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><circle fill="${COLS.bgc[o.bgc]}" cx="32" cy="32" r="32"/>
-   <path class="body" fill="${top}" d="M12 58c0-11 8-17 20-17s20 6 20 17z"/>${out}<circle class="skin" fill="${COLS.skin[o.skin]}" cx="32" cy="26" r="10"/>${hair}${gl}${hat}</svg>`;
+   ${o.pose=='cheer'?`<g class="arms"><path d="M17 50L9 31M47 50l8-19" stroke="${top}" stroke-width="6" stroke-linecap="round"/><circle class="skin" fill="${COLS.skin[o.skin]}" cx="9" cy="29" r="3.4"/><circle class="skin" fill="${COLS.skin[o.skin]}" cx="55" cy="29" r="3.4"/></g>`
+     :o.pose=='wave'?`<g class="arms"><path d="M47 50l7-17" stroke="${top}" stroke-width="6" stroke-linecap="round"/><circle class="skin" fill="${COLS.skin[o.skin]}" cx="54.5" cy="31" r="3.4"/><path class="skin" fill="${COLS.skin[o.skin]}" d="M53.4 28.2v-4.4a1.3 1.3 0 0 1 2.6 0v4.6z"/></g>`:''}
+   <path class="body" fill="${top}" d="M12 58c0-11 8-17 20-17s20 6 20 17z"/>${out}
+   <g transform="translate(32 27.5) scale(1.22) translate(-32 -26)"><circle class="skin" fill="${COLS.skin[o.skin]}" cx="32" cy="26" r="10"/>${face(o.face)}${hair}${gl}${hat}</g></svg>`;
 }
 const noneIcon='<svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true" class="av"><circle class="st" cx="32" cy="32" r="22"/><path class="st" d="M17 47L47 17"/></svg>';
 function lineChart(vals,labels,max,ticks,label){
@@ -235,8 +286,14 @@ const partsOf=s=>{const t=T[s.type],d=s.score-t.score;return [...t.parts.map(([n
 const detOf=(s,i)=>typeof i=='number'?T[s.type].detail[i]:{
   qa:{meta:`${QA[s.type].length} questions · average answer 41 sec`,items:QA[s.type].map((q,j)=>({t:`Q${j+1}`,label:`“${q}”`,text:QA_NOTES[j%3],good:j%3!=1,who:s.group>1?j%s.group:null}))},
   coh:{meta:`${s.group-1} handoff${s.group>2?'s':''} · longest gap 4 sec`,items:[{t:'02:10',text:`The handoff from ${pname(0)} to ${pname(1)} had a 4-second silence. Name the next speaker and their part as you hand over.`},{good:1,label:'One story',text:'Everyone used the same words for the main idea, so the talk felt like one story.'}]},
-  bal:{meta:SHARE[s.group].map((v,j)=>`${pname(j)} ${v}%`).join(' · '),items:[{text:s.group==2?'A fairly even split. Keep it that way.':`${pname(0)} spoke for ${SHARE[s.group][0]}% of the talk. Aim for a more even split, or give one section to someone else.`}]}}[i];
+  bal:{meta:(SHARE[s.group]||[]).map((v,j)=>`${pname(j)} ${v}%`).join(' · '),items:[{text:s.group==2?'A fairly even split. Keep it that way.':`${pname(0)} spoke for ${(SHARE[s.group]||[])[0]}% of the talk. Aim for a more even split, or give one section to someone else.`}]}}[i];
 const modeLabel=s=>(s.group>1?` · Group of ${s.group}`:'')+(s.qa?' · Q&A':'');
+// Group awards: one for every presenter, so everyone gets celebrated. Q&A hero goes to whoever answered first.
+const AWARDS=[['Best opener','Hooked the room in the first 30 seconds.','star'],['Smoothest handoff','Passed to the next speaker with no awkward gap.','people'],
+ ['Clearest explainer','Made the hardest part easy to follow.','lines'],['Strongest finish','Ended their part with a clear takeaway.','target'],['Steadiest pace','Kept a calm, even pace the whole time.','clock']];
+const QA_HERO=['Q&A hero','Gave the most direct answers in Q&A.','bubble'];
+const awardsOf=s=>(s.qa?[QA_HERO,...AWARDS]:AWARDS).slice(0,s.group);
+const awardList=s=>`<div class="awards">${awardsOf(s).map(([n,why,ic],k)=>`<div class="award" style="--pc:${PCOL[k]}" data-testid="award"><span class="medal">${I(P[ic],22,2)}</span><div><b>${n}</b>${ptag(k)}<p class="small">${why}</p></div></div>`).join('')}</div>`;
 const pscore=(s,k)=>cl(s.score+POFF[k]);
 // Group and Q&A practices are compared with the last practice of the same kind.
 const cmpLine=s=>{const f=s.group>1?x=>x.group>1:s.qa?x=>x.qa:null,p=f&&S.sessions.find(x=>x!==s&&f(x));if(!p)return '';const d=s.score-p.score;
@@ -261,10 +318,11 @@ const winList=s=>`<ul class="sugg wins">${winsOf(s).slice(0,3).map(([k,v])=>`<li
 const suggList=(t,s)=>`<ul class="sugg">${t.sugg.filter(x=>s.video||!x[2]).map(([k,v])=>`<li><span class="k">${k}</span><span>${v}</span></li>`).join('')}</ul>`;
 const titleRow=s=>S.renaming?`<div class="rename"><input class="text-in" id="renameIn" aria-label="Session name" value="${esc(s.name)}" maxlength="40"><button class="btn primary" data-act="saveRename">Save</button></div>`
   :`<div class="titlerow"><h1>${esc(s.name)}</h1><button class="link" data-act="rename">Rename</button></div>`;
+// Today's challenge: a slim row under Start practice, so the main action stays the obvious one.
 const chalCard=()=>{const c=CHALLENGES[S.chal],h=24-new Date().getHours();
-  return `<section class="chal${S.chDone?' done':''}" data-testid="challenge"><div class="rowb"><span class="eyebrow">${I(P.target,15)} Today’s challenge</span><span class="xppill">+${CH_XP} XP</span></div>
-  <b>${c.title}</b><p class="small">${c.text}</p>
-  ${S.chDone?`<p class="chok" role="status">${I(P.check,16)} Done! A new challenge arrives in ${h} hour${h==1?'':'s'}.</p>`:`<button class="btn primary" data-act="startChallenge" data-testid="start-challenge">Take the challenge</button>`}</section>`};
+  const inner=`<span class="tile" style="--tone:var(--ochre)">${I(S.chDone?P.check:P.target,20)}</span><span class="t"><span class="small">Today’s challenge${S.chDone?' · done':` <span class="xppill">+${CH_XP} XP</span>`}</span><b>${c.title}</b><span class="small">${S.chDone?`Done! A new one arrives in ${h} hour${h==1?'':'s'}.`:c.text}</span></span>`;
+  return S.chDone?`<div class="chal done" data-testid="challenge" role="status">${inner}</div>`
+   :`<button class="chal" data-act="startChallenge" data-testid="challenge" aria-label="Today’s challenge: ${c.title}. ${c.text} Earns ${CH_XP} bonus XP.">${inner}${I(P.right)}</button>`};
 const xpBlock=()=>{const L=lvlOf(S.xp);return `<div class="xp"><div class="rowb"><span class="lvl"><span class="eyebrow">Level</span><span class="num">${L.n}</span></span><span class="small">${S.xp}${L.next?' / '+L.next:''} XP</span></div>
   <div class="xpbar" role="progressbar" aria-label="Experience points toward the next level" aria-valuemin="${L.cur}" aria-valuemax="${L.next||S.xp}" aria-valuenow="${S.xp}"><i style="width:${L.pct}%"></i></div>
   <p class="small">${L.next?`${L.toGo} XP to Level ${L.n+1}: ${LEVEL_REWARDS[L.n].charAt(0).toLowerCase()+LEVEL_REWARDS[L.n].slice(1)}.`:'Top level reached.'}</p></div>`};
@@ -291,8 +349,8 @@ const screens={
     <div class="stat${first?' fade':''}"><span class="num big">${S.streak}</span><span class="small">day streak</span></div></div>
    <p class="about${first?' fade':''}">PrepTalk helps you rehearse a talk out loud and shows you what to improve: your pace, filler words, pauses and more.</p>
    <div class="${first?'fade':''}">${xpBlock()}</div>
-   ${chalCard()}
    <button class="btn primary" data-go="choose" data-testid="start-practice">${I(P.mic)}Start practice</button>
+   ${chalCard()}
    <section class="sec"><div class="rowb"><h2 class="eyebrow">Weekly average score</h2><span class="small">Past month</span></div>${lineChart([62,68,65,77],WEEKS,100,[0,50,100],'Weekly average score')}</section>
    <div class="rows">${nrow({icon:'history',title:'Practice history',sub:`${S.sessions.length} sessions`,attr:'data-go="history"'})}${nrow({icon:'trophy',title:'Achievements',sub:`${BADGES.filter(won).length} of ${BADGES.length} badges`,attr:'data-go="achievements"'})}</div>`;
  },
@@ -309,8 +367,8 @@ const screens={
   const s=S.cur,t=T[s.type],parts=partsOf(s);
   return back(S.from,S.from=='results'?'Results':'Practice history')+
   `<div class="head"><span class="eyebrow">${t.name} · ${s.date}${modeLabel(s)} · ${recLabel(s)}</span>${titleRow(s)}</div>
-  <div class="hero" style="grid-template-columns:auto minmax(0,1fr)"><span class="num" style="font-size:88px;letter-spacing:-.03em">${s.score}</span><p class="small" style="padding-bottom:10px">${s.group>1?'group grade out of 100, for the whole talk':'out of 100, across all skill areas'}</p></div>`+cmpLine(s)+audioNote(s)+
-  (s.group>1?`<section class="sec"><h2 class="eyebrow">Who spoke when</h2>${speakBar(s.group)}<div class="rowb small"><span>0:00</span><span>${timing('{actual}',s.len)}</span></div>${presRows(s,true)}</section>`:'')+`<p class="small hint">${I(P.info,15)} Tap the info icon next to a skill to see how it's scored.</p>`+
+  <div class="hero" style="grid-template-columns:auto minmax(0,1fr)"><span class="num" style="font-size:88px;letter-spacing:-.03em">${s.score}</span><p class="small" style="padding-bottom:10px">${s.group>1?'group grade out of 100, for the whole talk':'out of 100, across all skill areas'}</p></div>`+avSpot(sayFor(s),'av-react')+cmpLine(s)+audioNote(s)+
+  (s.group>1?`<section class="sec"><h2 class="eyebrow">Group awards</h2>${awardList(s)}</section><section class="sec"><h2 class="eyebrow">Who spoke when</h2>${speakBar(s.group)}<div class="rowb small"><span>0:00</span><span>${timing('{actual}',s.len)}</span></div>${presRows(s,true)}</section>`:'')+`<p class="small hint">${I(P.info,15)} Tap the info icon next to a skill to see how it's scored.</p>`+
   parts.map(([n,v,ic,i])=>{const d=detOf(s,i),meta=fb(s,d.meta,d.metaNoVideo),items=d.items.map(it=>({...it,text:fb(s,it.text,it.noVideo)})).filter(it=>it.text);return `<section class="sec" id="sec-${i}"><div class="rows">${nrow({tone:t.tone,icon:ic,title:`${n}<button class="info" data-act="howScore" data-skill="${n}" data-testid="how-we-score" aria-label="How we score ${n}">${I(P.info,18)}</button>`,extra:line(v),right:score(v)})}</div>
    ${meta?`<p class="small meta">${timing(meta,s.len)}</p>`:''}
    <div class="notes">${items.map(it=>`<div class="note${it.good?' good':''}">${it.good?`<span class="wl">${I(P.check,14)}Went well</span>`:''}${it.t?`<span class="tc">${it.t}</span>`:''}<p>${it.label?`<b>${it.label}${/[?”]$/.test(it.label)?'':'.'}</b> `:''}${it.who!=null?ptag(it.who)+' ':''}${it.text}</p>${it.replay?`<button class="replay" data-act="replay" data-at="${it.replay}" data-testid="replay-${it.replay.replace(/\W+/g,'')}">${I(P.play,14)}Replay my recording</button>`:''}</div>`).join('')}</div></section>`}).join('')+
@@ -353,6 +411,7 @@ const screens={
   return `<div class="head"><span class="eyebrow">Step 3 of 3 · ${t.name}${modeLabel(s)} · ${recLabel(s)}</span>${titleRow(s)}</div>
   <div class="scorehero">${ring(s.score)}<div><span class="react" data-testid="react">${react(s.score)}</span>
     <p class="small" style="margin:0">${s.group>1?'Group grade out of 100, for the whole talk':'Out of 100, across all your skills'}</p></div></div>${S.celebrate.length?confetti():''}${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-tab="${c.tab||'outfit'}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
+  ${s.group>1?`<section class="sec" data-testid="group-awards"><h2 class="eyebrow">Group awards</h2>${awardList(s)}</section>`:''}
   ${s.group>1?`<section class="sec"><h2 class="eyebrow">Each presenter</h2>${speakBar(s.group)}${presRows(s)}</section>`:''}
   <section class="sec"><h2 class="eyebrow">Your skills${s.group>1?' (whole group)':''}</h2><div class="rows">${partsOf(s).map(([n,v,ic,i])=>nrow({tone:t.tone,icon:ic,title:n+lv(v),extra:line(v),right:score(v),attr:`data-act="review" data-sec="${i}"`})).join('')}</div></section>
   <section class="sec" data-testid="went-well"><h2 class="eyebrow">What went well</h2>${winList(s)}</section>
@@ -360,7 +419,7 @@ const screens={
   <div class="stack"><button class="btn primary" data-act="review" data-testid="review-feedback">See all my feedback</button><button class="btn" data-go="home">Done</button></div>`;
  },
  progress(){
-  return head('Past month','Your progress')+
+  return head('Past month','Your progress')+avSpot(sayProgress(),'av-progress')+
   `<div class="hero" style="grid-template-columns:1fr 1fr;align-items:start">
     <div class="head" style="gap:6px"><span class="num big">${S.sessions.length}</span><span class="small">practices so far</span></div>
     <div class="stat"><span class="num big">${S.streak}</span><span class="small">day streak</span></div></div>
@@ -372,7 +431,7 @@ const screens={
  },
  achievements(){
   const L=lvlOf(S.xp),got=BADGES.filter(won).length;
-  return head(`Level ${L.n} · ${got} of ${BADGES.length} badges`,'Achievements')+xpBlock()+
+  return head(`Level ${L.n} · ${got} of ${BADGES.length} badges`,'Achievements')+avSpot(sayAchieve(),'av-achieve')+xpBlock()+
   `<section class="sec rule"><div class="rowb"><h2 class="eyebrow">Badges</h2><span class="small">Tap a badge to see its challenge</span></div>
    <div class="badges">${BADGES.map(b=>{const on=won(b);return `<button class="badge" data-badge="${b.id}" data-testid="badge-${b.id}" aria-label="${b.name}, ${on?'unlocked':'locked'}">${badgeArt(b,68)}<b>${b.name}</b>${on?`<span class="small">Unlocked</span>`:`<span class="small">${Math.min(b.have(),b.goal)}${b.unit||''} of ${b.goal}${b.unit||''}</span>${line(b.have()/b.goal*100)}`}</button>`}).join('')}</div></section>
   <section class="sec rule"><h2 class="eyebrow">Level rewards</h2><div style="border-top:1px solid var(--line)">${LEVELS.map((x,i)=>{const n=i+1,ok=L.n>=n;
@@ -400,9 +459,9 @@ const screens={
   (r.freq=='daily'||r.freq=='weekly'?`<label class="field" for="remTime"><span class="eyebrow">Time</span><input class="text-in" id="remTime" type="time" value="${r.time}"></label>`:'');
  },
  avatar(){
-  const k=S.avTab,nextUp=Object.keys(UNLOCK).flatMap(c=>UNLOCK[c].map((x,i)=>[x,c,i])).filter(([x])=>x>S.xp).sort((a,b)=>a[0]-b[0])[0];
+  const k=S.avTab,nextUp=nextLook();
   return back('profile','Profile')+head('Unlocked with XP','Your avatar')+
-  `<p class="small" data-testid="xp-note">You have <b>${S.xp} XP</b>. ${nextUp?`Next unlock: <b>${LOOKS[nextUp[1]][nextUp[2]]}</b> at ${nextUp[0]} XP. Practices and daily challenges earn XP.`:'Everything is unlocked!'}</p>`+
+  `<p class="small" data-testid="xp-note">You have <b>${S.xp} XP</b>. ${nextUp?`Next unlock: <b>${lookName(nextUp[1],nextUp[2]).replace(/^./,c=>c.toUpperCase())}</b> at ${nextUp[0]} XP. Practices and daily challenges earn XP.`:'Everything is unlocked!'}</p>`+
   `<div class="avstage">${avatar(132)}</div>`+
   seg('avtab',k,[['colours','Colours'],['hair','Hair'],['glasses','Glasses'],['hat','Hats'],['outfit','Outfits']],'What to change')+
   (k=='colours'?`<div class="swatches">${Object.keys(COLS).map(c=>`<div class="swrow"><span class="small">${COL_NAMES[c]}</span><div>${COLS[c].map((v,i)=>`<button data-set="${c}:${i}" data-testid="colour-${c}" aria-pressed="${S[c]==i}" aria-label="${COL_NAMES[c]} colour ${i+1}" style="--c:${v}"></button>`).join('')}</div></div>`).join('')}</div>`
