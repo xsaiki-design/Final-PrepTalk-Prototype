@@ -134,7 +134,7 @@ function build(cfg, faceTex) {
   const P = {}; root.traverse(o => { if (JOINTS.includes(o.name)) P[o.name] = o; });
   const byName = {}; root.traverse(o => { if (o.isMesh) byName[o.name] = o; });
   const santa = cfg.outfit === 'santa', robe = cfg.outfit === 'wizard';
-  const topC = santa ? '#C8312E' : robe ? '#4B3A8C' : cfg.topColor;
+  const topC = santa ? '#C8312E' : robe ? '#4B3A8C' : cfg.outfit === 'raincoat' ? '#F2C230' : cfg.topColor;
   const skin = mat(cfg.head, { rough: .66, sheen: .2, clear: .05, clearRough: .85, kind: 'skin', name: 'skin' });
   const shirt = mat(topC, { rough: .85, sheen: .15, name: 'shirt' });
   if (!shirt.userData.lit) { shirt.emissive = new THREE.Color(topC); shirt.emissiveIntensity = .07; shirt.userData.lit = true; }   // lift light fabrics to the reference's bright cream
@@ -148,7 +148,8 @@ function build(cfg, faceTex) {
     o.material = n === 'skin' ? skin : n === 'shirt' ? shirt : n === 'trousers' ? trousers : n === 'shoeUpper' ? upper : n === 'shoeSole' ? sole
       : n === 'shoeTread' ? mat('#D6D0C4', { rough: .7, kind: 'plain', name: 'shoeTread' }) : n === 'fur' ? FUR() : n === 'gold' ? GOLD() : n === 'black' ? BLACK()
       : n === 'santaRed' ? mat('#C8312E', { rough: .85, sheen: .3 }) : n === 'wizardPurple' ? mat('#4B3A8C', { rough: .8, sheen: .3 })
-      : n === 'accent' ? mat('#B0503A', { rough: .7, kind: 'plain' }) : n === 'cream' ? mat('#F6F3EC', { rough: .8, kind: 'plain' }) : o.material;
+      : n === 'accent' ? mat('#B0503A', { rough: .7, kind: 'plain' }) : n === 'cream' ? mat('#F6F3EC', { rough: .8, kind: 'plain' })
+      : n === 'hatMain' ? mat(cfg.hatColor, { rough: .8, sheen: .3 }) : o.material;
   });
   const headMesh = byName.headShape;
   // a point on the head surface, seen from the front (root space, rest pose)
@@ -166,18 +167,25 @@ function build(cfg, faceTex) {
   const id = cfg.outfit, has = k => byName[k] !== undefined;
   root.traverse(o => { if (o.isMesh && o.name.startsWith('outfit_')) o.visible = o.name.startsWith('outfit_' + id + '_'); });
   const hide = names => names.forEach(n => ['', 'L', 'R'].forEach(sfx => { if (has(n + sfx)) byName[n + sfx].visible = false; }));
-  const longSleeve = !['tee', 'wizard'].includes(id);
+  const longSleeve = !['tee', 'wizard', 'overalls', 'cape'].includes(id);
   ['L', 'R'].forEach(s => { byName['sleeveLong' + s].visible = longSleeve; byName['sleeve' + s].visible = !longSleeve && id !== 'wizard'; });
-  if (['hoodie', 'blazer', 'santa', 'wizard'].includes(id)) hide(['shirt', 'collar']);
+  if (['hoodie', 'blazer', 'santa', 'wizard', 'sweater', 'raincoat', 'tracksuit'].includes(id)) hide(['shirt', 'collar']);
+  // --- hats and masks modelled in Blender (hat_<id>_*, mask_<id>_*); other hats are built below
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.name.startsWith('hat_')) o.visible = o.name.startsWith('hat_' + cfg.hat + '_');
+    if (o.name.startsWith('mask_')) o.visible = o.name.startsWith('mask_' + (cfg.mask || 'none') + '_');
+  });
+  const blenderHat = Object.keys(byName).some(k => k.startsWith('hat_' + cfg.hat + '_'));
   if (id === 'santa') hide(['shoeUpper', 'shoeSole', 'tongue', 'lace0', 'lace1', 'tread0', 'tread1', 'tread2', 'tread3', 'tread4']);
   if (id === 'wizard') hide(['trouserHips', 'trouserLeg']);
   // --- headwear, hair, facial hair and glasses
   const acc = new THREE.Group(); P.head.add(acc);
   // Accessory shapes were drawn for a head 1.9 x 1.6 x 1.68; fit them to this head.
   acc.position.copy(headLocal(new THREE.Vector3(0, HEAD.y, 0))); acc.scale.set(HEAD.a / .95, HEAD.top / .8, HEAD.c / .84);
-  const covers = !['none', 'phones'].includes(cfg.hat);
+  const covers = !['none', 'phones', 'bunny', 'flowers'].includes(cfg.hat) || cfg.mask === 'ski';
   if (!covers) addHair(acc, cfg.hair, cfg.hairColor);
-  addHat(acc, cfg.hat, cfg.hatColor);
+  if (!blenderHat) addHat(acc, cfg.hat, cfg.hatColor);
   addBeard(P.head, cfg.beard, cfg.hairColor, surf, headLocal);
   addGlasses(P.head, cfg.glasses, surf, headLocal);
   return { root, P, byName };
@@ -239,25 +247,56 @@ function addHat(g, id, c) {
   }
 }
 function addBeard(head, id, c, surf, local) {
-  if (id === 'none') return;
+  if (id === 'none' || id === 'stubble') return;           // stubble is painted on the face
   const santa = id === 'santa', m = santa ? FUR() : mat(c, { rough: .9, sheen: .9, kind: 'plain' });
-  const blob = (x, y, r, s = [1, 1, 1]) => { const { p } = surf(x, y, r * .45); head.add(M(new THREE.SphereGeometry(r, 20, 16), m, local(p).toArray(), [0, 0, 0], s)); };
+  const blob = (x, y, r, s = [1, 1, 1], rz = 0) => { const { p } = surf(x, y, r * .45); head.add(M(new THREE.SphereGeometry(r, 20, 16), m, local(p).toArray(), [0, 0, rz], s)); };
+  const lobes = (r, y = 1.352) => [-1, 1].forEach(s => blob(s * .065, y, r, [1.55, .7, .75], s * -.35));
   if (santa) [[-.24, 1.27, .1], [-.12, 1.26, .1], [0, 1.26, .1], [.12, 1.26, .1], [.24, 1.27, .1], [-.34, 1.33, .09], [.34, 1.33, .09],
     [-.28, 1.18, .13], [-.14, 1.17, .14], [0, 1.16, .15], [.14, 1.17, .14], [.28, 1.18, .13], [-.2, 1.08, .15], [0, 1.06, .16], [.2, 1.08, .15], [-.09, .98, .14], [.09, .98, .14]]
     .forEach(([x, y, r]) => blob(x, y, r));
-  [-1, 1].forEach(s => { const { p } = surf(s * .065, 1.352, .035); head.add(M(new THREE.SphereGeometry(santa ? .085 : .065, 20, 16), m, local(p).toArray(), [0, 0, s * -.35], [1.55, .7, .75])); });
+  if (id === 'full') [[-.42, 1.36, .07], [.42, 1.36, .07], [-.38, 1.27, .08], [.38, 1.27, .08], [-.28, 1.2, .09], [.28, 1.2, .09], [-.15, 1.15, .095], [.15, 1.15, .095], [0, 1.14, .1], [-.08, 1.08, .085], [.08, 1.08, .085]]
+    .forEach(([x, y, r]) => blob(x, y, r, [1.1, 1, .7]));
+  if (id === 'goatee') { [[0, 1.2, .055], [0, 1.15, .06], [0, 1.1, .05]].forEach(([x, y, r]) => blob(x, y, r, [1, 1.1, .7])); lobes(.05); }
+  if (id === 'handlebar') {
+    const pts = [[-.2, 1.45, .018], [-.215, 1.4, .025], [-.19, 1.355, .032], [-.14, 1.335, .04], [-.07, 1.345, .048], [0, 1.352, .05], [.07, 1.345, .048], [.14, 1.335, .04], [.19, 1.355, .032], [.215, 1.4, .025], [.2, 1.45, .018]];
+    for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 3; k++) { const t = k / 3, a = pts[i], b = pts[i + 1]; blob(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, [1, 1, .8]); }
+  }
+  if (id === 'moustache' || santa || id === 'full') lobes(santa ? .085 : id === 'full' ? .07 : .065);
 }
+// Glasses: each style is an outline (in the lens plane, units of the head) turned into a rim tube, with optional lenses.
+const GLASSES = {
+  round: { shape: () => circlePts(.13) },
+  shades: { shape: () => circlePts(.13), lens: ['#17171C', 1] },
+  square: { shape: () => roundRectPts(.14, .108, .04) },
+  heart: { shape: () => heartPts(.0092), lens: ['#E2557E', .45], frame: '#C2185B' },
+  '3d': { shape: () => roundRectPts(.14, .1, .015), lens: s => [s < 0 ? '#E53935' : '#29B6F6', .55], frame: '#F7F5F0', tube: .022 },
+  aviator: { shape: s => aviatorPts(s), lens: ['#8A5A2B', .55], frame: '#C9A24A', tube: .011 },
+  star: { shape: () => starPts(.16, .075), lens: ['#F6B93B', .35], frame: '#F6B93B' },
+  monocle: { shape: () => circlePts(.12), only: 1, frame: '#C9A24A' },
+};
+function circlePts(r) { return Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2; return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }); }
+function roundRectPts(w, h, r) { const pts = []; [[w - r, h - r, 0], [-w + r, h - r, Math.PI / 2], [-w + r, -h + r, Math.PI], [w - r, -h + r, Math.PI * 1.5]].forEach(([cx, cy, a0]) => { for (let i = 0; i <= 8; i++) { const a = a0 + i / 8 * Math.PI / 2; pts.push(new THREE.Vector2(cx + Math.cos(a) * r, cy + Math.sin(a) * r)); } }); return pts; }
+function heartPts(k) { return Array.from({ length: 64 }, (_, i) => { const t = i / 64 * Math.PI * 2; return new THREE.Vector2(16 * Math.sin(t) ** 3 * k, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * k + .02); }); }
+function starPts(r, ri) { const pts = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? ri : r; pts.push(new THREE.Vector2(Math.cos(a) * rr, Math.sin(a) * rr)); } return pts; }
+function aviatorPts(s) { return Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, x = Math.cos(a) * .15, y = Math.sin(a) * .115; return new THREE.Vector2(x, y < 0 ? y * (1 + .35 * Math.max(0, -s * x / .15)) : y); }); }
 function addGlasses(head, id, surf, local) {
-  if (id === 'none') return;
-  const frame = mat('#1F2A24', { rough: .4, sheen: .1, clear: .5, kind: 'plain' });
-  const rims = [-1, 1].map(s => {
-    const { p, n } = surf(s * .29, 1.44, .05), lp = local(p);
-    const rim = M(new THREE.TorusGeometry(.13, .018, 12, 36), frame); rim.position.copy(lp); rim.lookAt(lp.clone().add(n)); head.add(rim);
-    if (id === 'shades') { const lens = M(new THREE.CircleGeometry(.13, 32), mat('#17171C', { rough: .15, sheen: 0, clear: 1, kind: 'plain' })); lens.position.copy(lp); lens.lookAt(lp.clone().add(n)); head.add(lens); }
-    return lp;
+  const G = GLASSES[id]; if (!G) return;
+  const frame = mat(G.frame || '#1F2A24', { rough: .4, sheen: .1, clear: .5, kind: 'plain' });
+  const sides = G.only ? [G.only] : [-1, 1];
+  const rims = sides.map(s => {
+    const { p, n } = surf(s * .29, 1.44, .05), lp = local(p), pts2 = G.shape(s);
+    const g = new THREE.Group(); g.position.copy(lp); g.lookAt(lp.clone().add(n)); head.add(g);
+    const curve = new THREE.CatmullRomCurve3(pts2.map(v => new THREE.Vector3(v.x, v.y, 0)), true, 'centripetal');
+    g.add(M(new THREE.TubeGeometry(curve, 96, G.tube || .016, 8, true), frame));
+    const lens = typeof G.lens === 'function' ? G.lens(s) : G.lens;
+    if (lens) { const lm = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(lens[0]), roughness: .12, clearcoat: 1, transparent: lens[1] < 1, opacity: lens[1], side: THREE.DoubleSide });
+      const lg = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts2)), lm); lg.castShadow = false; g.add(lg); }
+    return { lp, w: Math.max(...pts2.map(v => Math.abs(v.x))) };
   });
-  head.add(rod(rims[0].clone().add(new THREE.Vector3(.125, .015, 0)), rims[1].clone().add(new THREE.Vector3(-.125, .015, 0)), .014, frame));
-  [-1, 1].forEach((s, i) => { const side = local(surf(s * .6, 1.46, .01).p); head.add(rod(rims[i].clone().add(new THREE.Vector3(s * .125, 0, 0)), side, .012, frame)); });
+  if (rims.length === 2) head.add(rod(rims[0].lp.clone().add(new THREE.Vector3(rims[0].w - .005, .015, 0)), rims[1].lp.clone().add(new THREE.Vector3(-rims[1].w + .005, .015, 0)), .014, frame));
+  rims.forEach((r, i) => { const s = sides[i]; const side = local(surf(s * .6, 1.46, .01).p); head.add(rod(r.lp.clone().add(new THREE.Vector3(s * (r.w - .005), 0, 0)), side, .012, frame)); });
+  if (id === 'monocle') { const r = rims[0], a = r.lp.clone().add(new THREE.Vector3(.08, -.1, .01)), b = local(surf(.5, 1.0, .06).p);
+    const chain = new THREE.CatmullRomCurve3([a, a.clone().lerp(b, .5).add(new THREE.Vector3(0, -.12, .05)), b]); head.add(M(new THREE.TubeGeometry(chain, 32, .006, 6), frame)); }
 }
 function dispose(o) { o.traverse(n => { if (n.geometry && !n.geometry.userData.shared && n.userData.own) n.geometry.dispose(); }); }
 
@@ -510,6 +549,7 @@ function loop(ts = 0) {
   st.liftK = reduce ? (p.lift ? 1 : 0) : (st.liftK || 0) + ((p.lift ? 1 : 0) - (st.liftK || 0)) * Math.min(1, dt * 10);
   applyLift(av, st.liftPose, st.liftK);
   if (st.pose === 'wave' && !reduce) av.P.shoulderR.rotation.z = (st.cur.shoulderR?.[2] || 0) + .14 * Math.sin(t * 11);
+  const prop = av.byName.hat_propeller_blades; if (prop && prop.visible && !reduce) prop.rotation.y += dt * 9;
   // breathing (spine), head lagging slightly; hop with squash and stretch
   const br = reduce ? 0 : Math.sin(t * 2.1);
   av.P.spine.scale.y = 1 + .015 * (br * .5 + .5); av.P.head.position.y = av.P.head.userData.y0 ?? (av.P.head.userData.y0 = av.P.head.position.y);

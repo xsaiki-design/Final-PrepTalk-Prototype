@@ -100,7 +100,20 @@ export function drawFace(ctx, W, cfg, { blink = false, H = W, scale = 1, spread 
       ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(x - r * .7, y - r * .45, r * .32, 0, 7); ctx.fill();
     }
   };
+  const mk = f.makeup;
+  if (mk === 'shadow') EXs.forEach(x => { const g = ctx.createRadialGradient(x, EY - .04 * S, 0, x, EY - .04 * S, .1 * S);
+    g.addColorStop(0, 'rgba(126,96,210,.6)'); g.addColorStop(1, 'rgba(126,96,210,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, EY - .04 * S, .1 * S, .07 * S, 0, 0, 7); ctx.fill(); });
+  if (f.beard === 'stubble') {   // a dusting of hair-coloured dots around the mouth and chin
+    ctx.fillStyle = (f.hairColor || '#2A211E') + 'AA'; let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    for (let n = 0; n < 160; n++) { const a = rnd() * Math.PI, r = .1 + rnd() * .16, x = CX + Math.cos(a) * r * S * 1.25, y = MY - .02 * S + Math.sin(a) * r * S * .9;
+      ctx.beginPath(); ctx.arc(x, y, .0045 * S, 0, 7); ctx.fill(); }
+  }
   EXs.forEach((x, i) => eye(x, EY, i));
+  if (mk === 'liner') EXs.forEach((x, i) => { const d = i === 0 ? -1 : 1; ctx.strokeStyle = INK; ctx.lineWidth = lw(.016); ctx.beginPath();
+    ctx.moveTo(x + d * .03 * S, EY - .05 * S); ctx.quadraticCurveTo(x + d * .07 * S, EY - .05 * S, x + d * .095 * S, EY - .085 * S); ctx.stroke(); });
+  if (mk === 'paint') { ctx.fillStyle = 'rgba(30,30,36,.85)'; EXs.forEach(x => [-.03, .03].forEach(dx => { rr(ctx, x + dx * S - .012 * S, EY + .09 * S, .024 * S, .07 * S, .01 * S); ctx.fill(); })); }
+  if (mk === 'glitter') { const cols = ['#F6B93B', '#FFFFFF', '#F4A0BE']; let seed = 3; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    ck.forEach(([x, y]) => { for (let n = 0; n < 14; n++) { ctx.fillStyle = cols[n % 3]; ctx.beginPath(); ctx.arc(x + (rnd() - .5) * .14 * S, y + (rnd() - .5) * .08 * S, .006 * S, 0, 7); ctx.fill(); } }); }
   ctx.strokeStyle = INK; ctx.lineWidth = lw(.03);
   const brow = p => { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(p[2], p[3], p[4], p[5]); ctx.stroke(); };
   EXs.forEach((x, i) => {
@@ -118,6 +131,14 @@ export function drawFace(ctx, W, cfg, { blink = false, H = W, scale = 1, spread 
     ctx.fill(); ctx.stroke();
   }
   ctx.save(); ctx.translate(CX, MY); ctx.scale(mouthW, 1); ctx.translate(-CX, -MY);
+  if (mk === 'lipstick' || mk === 'gloss') {   // lips under the mouth line
+    const c = mk === 'lipstick' ? '#D7263D' : '#F27BA1', x0 = CX, y0 = MY + .008 * S;
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0 - .06 * S, y0);
+    ctx.bezierCurveTo(x0 - .04 * S, y0 - .035 * S, x0 - .012 * S, y0 - .03 * S, x0, y0 - .016 * S);
+    ctx.bezierCurveTo(x0 + .012 * S, y0 - .03 * S, x0 + .04 * S, y0 - .035 * S, x0 + .06 * S, y0);
+    ctx.bezierCurveTo(x0 + .04 * S, y0 + .045 * S, x0 - .04 * S, y0 + .045 * S, x0 - .06 * S, y0); ctx.fill();
+    if (mk === 'gloss') { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.ellipse(x0 + .018 * S, y0 + .02 * S, .014 * S, .006 * S, -.2, 0, 7); ctx.fill(); }
+  }
   ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = lw(.022);
   const m = f.mouth, cx = CX;
   if (m === 'smile') { ctx.beginPath(); ctx.moveTo(cx - .048 * S, MY - .006 * S); ctx.quadraticCurveTo(cx, MY + .05 * S, cx + .048 * S, MY - .006 * S); ctx.stroke(); }

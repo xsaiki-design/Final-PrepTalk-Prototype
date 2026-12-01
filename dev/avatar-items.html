@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Avatar Items</title>
+<!-- Dev-only check of every outfit, hat, mask, pair of glasses, facial hair and makeup. Run `npm run dev`, open /dev/avatar-items.html. -->
+<style>body{margin:0;padding:12px;background:#fff;font:13px system-ui}h2{font-size:16px;margin:14px 0 6px}.row{display:flex;flex-wrap:wrap;gap:6px}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;font-weight:600;color:#333;background:#FAF6EE;border-radius:10px;padding:4px}img{display:block}</style>
+</head>
+<body>
+<div id="out"></div>
+<script type="module">
+import {init,renderView,snapshot} from '../src/app/avatar/avatar3d.js';
+import {OPTS} from '../src/app/avatar/catalog.js';
+const base={head:'#E8322B',eyes:'bead',mouth:'smile',brows:'soft',cheeks:'blush',marks:'none',makeup:'none',mask:'none',hat:'none',hair:'none',beard:'none',glasses:'none',outfit:'tee',
+  topColor:'#FFEDD2',bottomColor:'#1F2B4A',hatColor:'#D7A33C',hairColor:'#5B3A26'};
+const TOPS={sweater:'#B0503A',overalls:'#FFEDD2',raincoat:'#FFEDD2',tracksuit:'#1F3D33',cape:'#FFEDD2'};
+await init();
+const sec=(t,items)=>`<h2>${t}</h2><div class="row">${items.map(([lab,src,w])=>`<figure><img src="${src}" width="${w}">${lab}</figure>`).join('')}</div>`;
+const isNew=new Set(['sweater','overalls','raincoat','tracksuit','cape']);
+let h=sec('New outfits',OPTS.outfit.filter(o=>isNew.has(o[0])).flatMap(([id,n])=>[[n,renderView({...base,outfit:id,topColor:TOPS[id]},{w:220,h:300,angle:0}),220],[n+' · 3/4',renderView({...base,outfit:id,topColor:TOPS[id]},{w:220,h:300,angle:-.8}),220]]));
+h+=sec('Hats',OPTS.hat.slice(11).map(([id,n])=>[n,snapshot({...base,hat:id},{view:'head',size:150}),150]));
+h+=sec('Masks',OPTS.mask.slice(1).map(([id,n])=>[n,snapshot({...base,mask:id,hatColor:'#26324F'},{view:'head',size:150}),150]));
+h+=sec('Glasses',OPTS.glasses.slice(3).map(([id,n])=>[n,snapshot({...base,glasses:id,head:'#4FA3E3'},{view:'head',size:150}),150]));
+h+=sec('Facial hair',OPTS.beard.slice(1).map(([id,n])=>[n,snapshot({...base,beard:id,head:'#EDBE9B'},{view:'head',size:150}),150]));
+h+=sec('Makeup',OPTS.makeup.slice(1).map(([id,n])=>[n,snapshot({...base,makeup:id,head:'#F6DAC6'},{view:'head',size:150}),150]));
+document.getElementById('out').innerHTML=h;window.__ready=true;
+</script>
+</body>
+</html>
