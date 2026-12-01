@@ -418,13 +418,35 @@ ul.wins .k svg{flex:none;margin-top:4px}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
 @media (prefers-reduced-motion:reduce){.confetti{display:none}.react{animation:none}.ring .fg{transition:none}}
 
-.chal{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:16px;background:linear-gradient(135deg,#FFF1D6,#FDE3D8);border:2px solid var(--sun)}
-.chal .eyebrow{display:inline-flex;align-items:center;gap:6px}
-.chal b{font:600 22px/1.15 var(--serif);color:var(--ink)}
-.chal p{margin:0}
-.chal .btn{margin-top:8px;width:auto;align-self:flex-start;min-height:44px}
-.chal.done{background:#E6EFE9;border-color:var(--sage)}
-.chok{display:flex;align-items:center;gap:6px;color:var(--forest);font-weight:700}
-.xppill{font:800 12px/1 var(--sans);background:var(--sun);color:var(--ink);padding:6px 10px;border-radius:999px}
+.chal{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:12px 14px;border-radius:16px;background:#FFF4DE;border:2px dashed var(--sun);text-align:left;color:inherit}
+.chal .t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.chal .t b{font:600 18px/1.2 var(--serif);color:var(--ink)}
+.chal>.ic{color:var(--mute)}
+.chal.done{grid-template-columns:40px minmax(0,1fr);background:#E6EFE9;border:2px solid var(--sage)}
+.chal.done .tile{background:var(--sage)}
+.xppill{font:800 11px/1 var(--sans);background:var(--sun);color:var(--ink);padding:3px 7px;border-radius:999px;margin-left:4px;vertical-align:1px}
 .opts button.locked{opacity:.6;cursor:not-allowed;background:var(--sunk)}
 .lockxp{display:inline-flex;align-items:center;gap:3px;font:700 11px/1 var(--sans);color:var(--mute)}
+
+/* Reacting avatar */
+.av .eye{fill:var(--ink)}
+.avreact{display:flex;align-items:center;gap:12px}
+.avreact .av{flex:none}
+.avreact .bubble{position:relative;margin:0;background:var(--surface);border:2px solid var(--ink);border-radius:16px;padding:10px 14px;color:var(--ink);font-weight:600;font-size:15px;line-height:1.4}
+.avreact .bubble::before{content:'';position:absolute;left:-9px;top:50%;width:14px;height:14px;background:var(--surface);border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-50%) rotate(45deg)}
+.avreact.cheer .av{animation:jump 700ms 400ms var(--out) 2 both;transform-origin:50% 100%}
+.avreact.cheer .arms{animation:wave 500ms 400ms ease-in-out 4 alternate;transform-origin:32px 50px}
+.avreact.happy .av{animation:nod 600ms 400ms ease-in-out 2}
+.avreact.calm .av{animation:nod 900ms 400ms ease-in-out 1}
+@keyframes jump{30%{transform:translateY(-14px) scale(1.04)}60%{transform:translateY(0) scale(.98,1.02)}}
+@keyframes wave{to{transform:rotate(6deg)}}
+@keyframes nod{50%{transform:rotate(-6deg)}}
+.wl .av{margin-right:2px}
+/* Group awards */
+.awards{display:grid;gap:10px}
+.award{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--surface);border:2px solid var(--pc);box-shadow:0 3px 0 var(--pc)}
+.award .medal{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--pc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.award b{display:block;font:600 19px/1.15 var(--serif);color:var(--ink)}
+.award .ptag{margin-top:2px}
+.award p{margin:2px 0 0}
+@media (prefers-reduced-motion:reduce){.avreact .av,.avreact .arms{animation:none}}

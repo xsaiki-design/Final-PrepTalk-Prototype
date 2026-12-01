@@ -169,6 +169,16 @@ function badgeArt(b,size){
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${shape}<g transform="translate(${32-11} ${cy-11}) scale(.917)" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${P[b.icon]}"/></g>
    ${on?'':`<g transform="translate(44 44)"><circle cx="8" cy="8" r="9" fill="var(--surface)" stroke="var(--line)"/><g transform="translate(3 3) scale(.42)" fill="none" stroke="var(--mute)" stroke-width="3" stroke-linecap="round"><path d="${P.lock}"/></g></g>`}</svg>`;
 }
+// A face for the reacting avatar: grin for a cheer, smile when happy, small smile to encourage.
+const face=m=>`<circle class="eye" cx="28" cy="25.5" r="1.3"/><circle class="eye" cx="36" cy="25.5" r="1.3"/>`+
+  (m=='cheer'?'<path class="ink" d="M27.5 29h9a4.5 4.5 0 0 1-9 0z"/>':m=='happy'?'<path class="st" d="M28 29.5q4 3.5 8 0"/>':'<path class="st" d="M29 30q3 2 6 0"/>');
+const moodOf=v=>v>=75?'cheer':v>=65?'happy':'calm';
+// The avatar reacts to the result in a speech bubble, naming a high point when there is one.
+const avReact=s=>{const m=moodOf(s.score),w=winsOf(s)[0];
+  const say=m=='cheer'?`Woo-hoo! ${w?`That “${w[0].toLowerCase()}” was great.`:'Great talk.'} Keep it up!`
+   :m=='happy'?`Nice one! ${w?`Loved the ${w[0].toLowerCase()}.`:''} One tip below and you’ll level up.`
+   :'Good effort! Every practice counts. Try one tip below next time.';
+  return `<div class="avreact ${m}" data-testid="av-react" data-mood="${m}">${avatar(76,{mood:m})}<p class="bubble">${say}</p></div>`};
 function avatar(size,o){
   o=Object.assign({hair:S.hair,glasses:S.glasses,hat:S.hat,outfit:S.outfit,skin:S.skin,hairc:S.hairc,top:S.top,bgc:S.bgc},o);
   const hc=COLS.hairc[o.hairc];
@@ -186,7 +196,8 @@ function avatar(size,o){
     '<path class="ink" d="M22 18c0-6 4-9 10-9s10 3 10 9z"/><rect class="ink" x="38" y="15.5" width="11" height="3" rx="1.5"/>',
     '<path class="st" d="M21 27c0-8 5-13 11-13s11 5 11 13"/><rect class="ink" x="18" y="24" width="5" height="8" rx="2"/><rect class="ink" x="41" y="24" width="5" height="8" rx="2"/>'][o.hat];
   return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><circle fill="${COLS.bgc[o.bgc]}" cx="32" cy="32" r="32"/>
-   <path class="body" fill="${top}" d="M12 58c0-11 8-17 20-17s20 6 20 17z"/>${out}<circle class="skin" fill="${COLS.skin[o.skin]}" cx="32" cy="26" r="10"/>${hair}${gl}${hat}</svg>`;
+   ${o.mood=='cheer'?`<g class="arms"><path d="M17 50L9 31M47 50l8-19" stroke="${top}" stroke-width="6" stroke-linecap="round"/><circle class="skin" fill="${COLS.skin[o.skin]}" cx="9" cy="29" r="3.4"/><circle class="skin" fill="${COLS.skin[o.skin]}" cx="55" cy="29" r="3.4"/></g>`:''}
+   <path class="body" fill="${top}" d="M12 58c0-11 8-17 20-17s20 6 20 17z"/>${out}<circle class="skin" fill="${COLS.skin[o.skin]}" cx="32" cy="26" r="10"/>${o.mood?face(o.mood):''}${hair}${gl}${hat}</svg>`;
 }
 const noneIcon='<svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true" class="av"><circle class="st" cx="32" cy="32" r="22"/><path class="st" d="M17 47L47 17"/></svg>';
 function lineChart(vals,labels,max,ticks,label){
@@ -237,6 +248,12 @@ const detOf=(s,i)=>typeof i=='number'?T[s.type].detail[i]:{
   coh:{meta:`${s.group-1} handoff${s.group>2?'s':''} · longest gap 4 sec`,items:[{t:'02:10',text:`The handoff from ${pname(0)} to ${pname(1)} had a 4-second silence. Name the next speaker and their part as you hand over.`},{good:1,label:'One story',text:'Everyone used the same words for the main idea, so the talk felt like one story.'}]},
   bal:{meta:SHARE[s.group].map((v,j)=>`${pname(j)} ${v}%`).join(' · '),items:[{text:s.group==2?'A fairly even split. Keep it that way.':`${pname(0)} spoke for ${SHARE[s.group][0]}% of the talk. Aim for a more even split, or give one section to someone else.`}]}}[i];
 const modeLabel=s=>(s.group>1?` · Group of ${s.group}`:'')+(s.qa?' · Q&A':'');
+// Group awards: one for every presenter, so everyone gets celebrated. Q&A hero goes to whoever answered first.
+const AWARDS=[['Best opener','Hooked the room in the first 30 seconds.','star'],['Smoothest handoff','Passed to the next speaker with no awkward gap.','people'],
+ ['Clearest explainer','Made the hardest part easy to follow.','lines'],['Strongest finish','Ended their part with a clear takeaway.','target'],['Steadiest pace','Kept a calm, even pace the whole time.','clock']];
+const QA_HERO=['Q&A hero','Gave the most direct answers in Q&A.','bubble'];
+const awardsOf=s=>(s.qa?[QA_HERO,...AWARDS]:AWARDS).slice(0,s.group);
+const awardList=s=>`<div class="awards">${awardsOf(s).map(([n,why,ic],k)=>`<div class="award" style="--pc:${PCOL[k]}" data-testid="award"><span class="medal">${I(P[ic],22,2)}</span><div><b>${n}</b>${ptag(k)}<p class="small">${why}</p></div></div>`).join('')}</div>`;
 const pscore=(s,k)=>cl(s.score+POFF[k]);
 // Group and Q&A practices are compared with the last practice of the same kind.
 const cmpLine=s=>{const f=s.group>1?x=>x.group>1:s.qa?x=>x.qa:null,p=f&&S.sessions.find(x=>x!==s&&f(x));if(!p)return '';const d=s.score-p.score;
@@ -261,10 +278,11 @@ const winList=s=>`<ul class="sugg wins">${winsOf(s).slice(0,3).map(([k,v])=>`<li
 const suggList=(t,s)=>`<ul class="sugg">${t.sugg.filter(x=>s.video||!x[2]).map(([k,v])=>`<li><span class="k">${k}</span><span>${v}</span></li>`).join('')}</ul>`;
 const titleRow=s=>S.renaming?`<div class="rename"><input class="text-in" id="renameIn" aria-label="Session name" value="${esc(s.name)}" maxlength="40"><button class="btn primary" data-act="saveRename">Save</button></div>`
   :`<div class="titlerow"><h1>${esc(s.name)}</h1><button class="link" data-act="rename">Rename</button></div>`;
+// Today's challenge: a slim row under Start practice, so the main action stays the obvious one.
 const chalCard=()=>{const c=CHALLENGES[S.chal],h=24-new Date().getHours();
-  return `<section class="chal${S.chDone?' done':''}" data-testid="challenge"><div class="rowb"><span class="eyebrow">${I(P.target,15)} Today’s challenge</span><span class="xppill">+${CH_XP} XP</span></div>
-  <b>${c.title}</b><p class="small">${c.text}</p>
-  ${S.chDone?`<p class="chok" role="status">${I(P.check,16)} Done! A new challenge arrives in ${h} hour${h==1?'':'s'}.</p>`:`<button class="btn primary" data-act="startChallenge" data-testid="start-challenge">Take the challenge</button>`}</section>`};
+  const inner=`<span class="tile" style="--tone:var(--ochre)">${I(S.chDone?P.check:P.target,20)}</span><span class="t"><span class="small">Today’s challenge${S.chDone?' · done':` <span class="xppill">+${CH_XP} XP</span>`}</span><b>${c.title}</b><span class="small">${S.chDone?`Done! A new one arrives in ${h} hour${h==1?'':'s'}.`:c.text}</span></span>`;
+  return S.chDone?`<div class="chal done" data-testid="challenge" role="status">${inner}</div>`
+   :`<button class="chal" data-act="startChallenge" data-testid="challenge" aria-label="Today’s challenge: ${c.title}. ${c.text} Earns ${CH_XP} bonus XP.">${inner}${I(P.right)}</button>`};
 const xpBlock=()=>{const L=lvlOf(S.xp);return `<div class="xp"><div class="rowb"><span class="lvl"><span class="eyebrow">Level</span><span class="num">${L.n}</span></span><span class="small">${S.xp}${L.next?' / '+L.next:''} XP</span></div>
   <div class="xpbar" role="progressbar" aria-label="Experience points toward the next level" aria-valuemin="${L.cur}" aria-valuemax="${L.next||S.xp}" aria-valuenow="${S.xp}"><i style="width:${L.pct}%"></i></div>
   <p class="small">${L.next?`${L.toGo} XP to Level ${L.n+1}: ${LEVEL_REWARDS[L.n].charAt(0).toLowerCase()+LEVEL_REWARDS[L.n].slice(1)}.`:'Top level reached.'}</p></div>`};
@@ -291,8 +309,8 @@ const screens={
     <div class="stat${first?' fade':''}"><span class="num big">${S.streak}</span><span class="small">day streak</span></div></div>
    <p class="about${first?' fade':''}">PrepTalk helps you rehearse a talk out loud and shows you what to improve: your pace, filler words, pauses and more.</p>
    <div class="${first?'fade':''}">${xpBlock()}</div>
-   ${chalCard()}
    <button class="btn primary" data-go="choose" data-testid="start-practice">${I(P.mic)}Start practice</button>
+   ${chalCard()}
    <section class="sec"><div class="rowb"><h2 class="eyebrow">Weekly average score</h2><span class="small">Past month</span></div>${lineChart([62,68,65,77],WEEKS,100,[0,50,100],'Weekly average score')}</section>
    <div class="rows">${nrow({icon:'history',title:'Practice history',sub:`${S.sessions.length} sessions`,attr:'data-go="history"'})}${nrow({icon:'trophy',title:'Achievements',sub:`${BADGES.filter(won).length} of ${BADGES.length} badges`,attr:'data-go="achievements"'})}</div>`;
  },
@@ -310,10 +328,10 @@ const screens={
   return back(S.from,S.from=='results'?'Results':'Practice history')+
   `<div class="head"><span class="eyebrow">${t.name} · ${s.date}${modeLabel(s)} · ${recLabel(s)}</span>${titleRow(s)}</div>
   <div class="hero" style="grid-template-columns:auto minmax(0,1fr)"><span class="num" style="font-size:88px;letter-spacing:-.03em">${s.score}</span><p class="small" style="padding-bottom:10px">${s.group>1?'group grade out of 100, for the whole talk':'out of 100, across all skill areas'}</p></div>`+cmpLine(s)+audioNote(s)+
-  (s.group>1?`<section class="sec"><h2 class="eyebrow">Who spoke when</h2>${speakBar(s.group)}<div class="rowb small"><span>0:00</span><span>${timing('{actual}',s.len)}</span></div>${presRows(s,true)}</section>`:'')+`<p class="small hint">${I(P.info,15)} Tap the info icon next to a skill to see how it's scored.</p>`+
+  (s.group>1?`<section class="sec"><h2 class="eyebrow">Group awards</h2>${awardList(s)}</section><section class="sec"><h2 class="eyebrow">Who spoke when</h2>${speakBar(s.group)}<div class="rowb small"><span>0:00</span><span>${timing('{actual}',s.len)}</span></div>${presRows(s,true)}</section>`:'')+`<p class="small hint">${I(P.info,15)} Tap the info icon next to a skill to see how it's scored.</p>`+
   parts.map(([n,v,ic,i])=>{const d=detOf(s,i),meta=fb(s,d.meta,d.metaNoVideo),items=d.items.map(it=>({...it,text:fb(s,it.text,it.noVideo)})).filter(it=>it.text);return `<section class="sec" id="sec-${i}"><div class="rows">${nrow({tone:t.tone,icon:ic,title:`${n}<button class="info" data-act="howScore" data-skill="${n}" data-testid="how-we-score" aria-label="How we score ${n}">${I(P.info,18)}</button>`,extra:line(v),right:score(v)})}</div>
    ${meta?`<p class="small meta">${timing(meta,s.len)}</p>`:''}
-   <div class="notes">${items.map(it=>`<div class="note${it.good?' good':''}">${it.good?`<span class="wl">${I(P.check,14)}Went well</span>`:''}${it.t?`<span class="tc">${it.t}</span>`:''}<p>${it.label?`<b>${it.label}${/[?”]$/.test(it.label)?'':'.'}</b> `:''}${it.who!=null?ptag(it.who)+' ':''}${it.text}</p>${it.replay?`<button class="replay" data-act="replay" data-at="${it.replay}" data-testid="replay-${it.replay.replace(/\W+/g,'')}">${I(P.play,14)}Replay my recording</button>`:''}</div>`).join('')}</div></section>`}).join('')+
+   <div class="notes">${items.map(it=>`<div class="note${it.good?' good':''}">${it.good?`<span class="wl">${avatar(24,{mood:'cheer'})}Went well</span>`:''}${it.t?`<span class="tc">${it.t}</span>`:''}<p>${it.label?`<b>${it.label}${/[?”]$/.test(it.label)?'':'.'}</b> `:''}${it.who!=null?ptag(it.who)+' ':''}${it.text}</p>${it.replay?`<button class="replay" data-act="replay" data-at="${it.replay}" data-testid="replay-${it.replay.replace(/\W+/g,'')}">${I(P.play,14)}Replay my recording</button>`:''}</div>`).join('')}</div></section>`}).join('')+
   `<section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t,s)}</section>
   <button class="btn primary" data-act="again">Practise this talk again</button>`;
  },
@@ -352,7 +370,8 @@ const screens={
   const s=S.cur,t=T[s.type];
   return `<div class="head"><span class="eyebrow">Step 3 of 3 · ${t.name}${modeLabel(s)} · ${recLabel(s)}</span>${titleRow(s)}</div>
   <div class="scorehero">${ring(s.score)}<div><span class="react" data-testid="react">${react(s.score)}</span>
-    <p class="small" style="margin:0">${s.group>1?'Group grade out of 100, for the whole talk':'Out of 100, across all your skills'}</p></div></div>${S.celebrate.length?confetti():''}${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-tab="${c.tab||'outfit'}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
+    <p class="small" style="margin:0">${s.group>1?'Group grade out of 100, for the whole talk':'Out of 100, across all your skills'}</p></div></div>${S.celebrate.length?confetti():''}${avReact(s)}${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-tab="${c.tab||'outfit'}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
+  ${s.group>1?`<section class="sec" data-testid="group-awards"><h2 class="eyebrow">Group awards</h2>${awardList(s)}</section>`:''}
   ${s.group>1?`<section class="sec"><h2 class="eyebrow">Each presenter</h2>${speakBar(s.group)}${presRows(s)}</section>`:''}
   <section class="sec"><h2 class="eyebrow">Your skills${s.group>1?' (whole group)':''}</h2><div class="rows">${partsOf(s).map(([n,v,ic,i])=>nrow({tone:t.tone,icon:ic,title:n+lv(v),extra:line(v),right:score(v),attr:`data-act="review" data-sec="${i}"`})).join('')}</div></section>
   <section class="sec" data-testid="went-well"><h2 class="eyebrow">What went well</h2>${winList(s)}</section>
