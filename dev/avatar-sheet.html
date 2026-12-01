@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avatar Sheet</title>
+<!-- Dev-only visual check (stands in for /dev/avatar-sheet): run `npm run dev`, open /dev/avatar-sheet.html.
+     Renders the 8 views of docs/avatar/reference.png in the same 4 x 2 layout (1536 x 1024).
+     Add ?compare to show the reference underneath. Not part of the production build. -->
+<style>
+  html,body{margin:0;background:#fff}
+  #sheet{display:grid;grid-template-columns:repeat(4,384px);grid-template-rows:repeat(2,512px);width:1536px;height:1024px}
+  #sheet img{display:block;width:384px;height:512px}
+  #ref{display:none;width:1536px;height:1024px}
+  body.compare #ref{display:block}
+  #info{font:14px system-ui;padding:8px}
+</style>
+</head>
+<body>
+<div id="sheet"></div>
+<img id="ref" src="../docs/avatar/reference.png" alt="Reference sheet">
+<div id="info"></div>
+<script type="module">
+import {init,renderView,triangleCount} from '../src/app/avatar/avatar3d.js';
+const cfg={head:'#E8322B',eyes:'bead',mouth:'smile',brows:'soft',cheeks:'blush',hat:'none',hair:'none',beard:'none',glasses:'none',outfit:'tee',
+  topColor:'#FFEDD2',bottomColor:'#1F2B4A',hatColor:'#D7A33C',hairColor:'#5B3A26'};
+const VIEWS=[['front',0,'idle'],['3/4',-.62,'idle'],['side',-Math.PI/2,'idle'],['back',Math.PI,'idle'],['cheer',0,'cheer'],['wave',-.18,'wave'],['sit',0,'sit'],['step',.15,'step']];
+if(location.search.includes('compare'))document.body.classList.add('compare');
+await init();
+document.getElementById('sheet').innerHTML=VIEWS.map(([n,a,p])=>`<img alt="${n}" src="${renderView(cfg,{angle:a,pose:p})}">`).join('');
+document.getElementById('info').textContent='triangles: '+Math.round(triangleCount(cfg));
+window.__ready=true;
+</script>
+</body>
+</html>

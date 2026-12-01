@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avatar Gallery</title>
+<!-- Dev-only visual QA page for the in-app 3D avatar. Run `npm run dev` and open /mockups/avatar-3d-gallery.html.
+     Not part of the production build (only index.html is built). -->
+<style>
+  body{margin:0;padding:24px 16px;background:#EDE8DE;font:14px/1.4 system-ui,sans-serif;color:#1F2A24}
+  h1{font-size:24px;margin:0 0 6px}h2{font-size:17px;margin:22px 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;background:#FBF7EE;border-radius:14px;padding:8px;font-weight:600;font-size:12px}
+  img{display:block}
+</style>
+</head>
+<body>
+<h1>Avatar gallery</h1>
+<p>Every hat, hair, facial hair, glasses and outfit, rendered by the same code the app uses.</p>
+<div id="out"></div>
+<script type="module">
+import {init,snapshot} from '../src/app/avatar/avatar3d.js';
+import {OPTS,HEADS,CLOTH,HAIRC,PRESETS} from '../src/app/avatar/catalog.js';
+await init();
+const base={head:HEADS[0][2],eyes:'bead',mouth:'smile',brows:'soft',cheeks:'blush',hat:'none',hair:'none',beard:'none',glasses:'none',outfit:'tee',
+  topColor:CLOTH[0][2],bottomColor:CLOTH[1][2],hatColor:CLOTH[4][2],hairColor:HAIRC[1][2]};
+const heads=HEADS.map(h=>h[2]);
+let html='';
+const sec=(title,items)=>{html+=`<h2>${title}</h2><div class="row">${items.map(([lab,cfg,o])=>`<figure><img src="${snapshot({...base,...cfg},o)}" width="${o.size}" height="${o.size}">${lab}</figure>`).join('')}</div>`};
+sec('Outfits',OPTS.outfit.map(([id,n],i)=>[n,{outfit:id,head:heads[i*2%heads.length],topColor:CLOTH[(i+2)%CLOTH.length][2]},{view:'full',size:150}]));
+sec('Hats',OPTS.hat.map(([id,n],i)=>[n,{hat:id,head:heads[i%heads.length]},{view:'head',size:110}]));
+sec('Hair, facial hair and glasses',[...OPTS.hair.map(([id,n])=>[n,{hair:id,hairColor:HAIRC[0][2]},{view:'head',size:110}]),...OPTS.beard.map(([id,n])=>[n,{beard:id,head:heads[9]},{view:'head',size:110}]),...OPTS.glasses.map(([id,n])=>[n,{glasses:id,head:heads[5]},{view:'head',size:110}])]);
+sec('Costumes',[['Wizard',{outfit:'wizard',hat:'wizard',beard:'santa',head:heads[2],eyes:'happy'},{view:'full',size:180}],['Santa',{outfit:'santa',hat:'santa',beard:'santa',head:heads[9],eyes:'happy',mouth:'grin'},{view:'full',size:180}],
+  ['Top hat',{outfit:'blazer',hat:'tophat',beard:'moustache',glasses:'round',head:heads[4],topColor:CLOTH[1][2]},{view:'full',size:180}],['Cheer',{outfit:'hoodie',hat:'crown',head:heads[6],topColor:CLOTH[4][2]},{view:'full',size:180,pose:'cheer'}],['Wave',{outfit:'long',hat:'phones',head:heads[1],topColor:CLOTH[3][2]},{view:'full',size:180,pose:'wave'}]]);
+sec('Face presets (bust)',PRESETS.map(([n,p],i)=>[n,{...p,head:heads[i]},{view:'bust',size:110}]));
+document.getElementById('out').innerHTML=html;
+window.__ready=true;
+</script>
+</body>
+</html>
