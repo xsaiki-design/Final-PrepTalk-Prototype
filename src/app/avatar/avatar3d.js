@@ -116,7 +116,7 @@ function rod(a, b, r, m) {
 const EXPRESSIONS = {
   neutral: {}, happy: { eyes: 'happy', mouth: 'smile' }, wink: { eyes: 'wink', mouth: 'smile' },
   focused: { eyes: 'bead', brows: 'angry', mouth: 'flat' }, nervous: { eyes: 'dot', brows: 'worried', mouth: 'wobble', sweat: true },
-  surprised: { eyes: 'shiny', brows: 'raised', mouth: 'o' }, sleepy: { eyes: 'sleepy', brows: 'none', mouth: 'flat' },
+  surprised: { eyes: 'shiny', brows: 'raised', mouth: 'o' }, flat: { mouth: 'flat' }, sleepy: { eyes: 'sleepy', brows: 'none', mouth: 'flat' },
 };
 function paintFace(canvas, cfg, expression = 'neutral', blink = false) {
   canvas.width = FACE_TEX.W; canvas.height = FACE_TEX.H;
@@ -426,15 +426,15 @@ function renderMarks(renderer, cam, av) {
 
 /* ---------------- snapshots: cached still images for small avatars */
 const snapCache = new Map();
-const snapKey = (cfg, { view = 'bust', size = 96, pose = 'idle' } = {}) => view + size + (pose === 'rest' ? 'idle' : pose) + JSON.stringify(cfg);
+const snapKey = (cfg, { view = 'bust', size = 96, pose = 'idle', expr = '' } = {}) => view + size + (pose === 'rest' ? 'idle' : pose) + expr + JSON.stringify(cfg);
 // The image if it has already been rendered, otherwise null (so callers can render it later).
 export function cachedSnapshot(cfg, opts) { return snapCache.get(snapKey(cfg, opts)) || null; }
 // view: 'bust' (head and shoulders), 'head', 'body' (outfit) or 'full'.
-export function snapshot(cfg, { view = 'bust', size = 96, pose = 'idle' } = {}) {
+export function snapshot(cfg, { view = 'bust', size = 96, pose = 'idle', expr } = {}) {
   const pz = pose === 'rest' ? 'idle' : pose;
-  const key = snapKey(cfg, { view, size, pose });
+  const key = snapKey(cfg, { view, size, pose, expr });
   if (snapCache.has(key)) return snapCache.get(key);
-  const o = off(), tex = faceTexture(cfg, POSES[pz]?.face || 'neutral', false), av = build(cfg, tex);
+  const o = off(), tex = faceTexture(cfg, expr || POSES[pz]?.face || 'neutral', false), av = build(cfg, tex);
   applyPose(av, pz); av.root.rotation.y = view === 'body' ? -.3 : -.22; o.scene.add(av.root); av.root.updateMatrixWorld(true);
   const url = placeAndRender(o, av, { w: size, h: size, ao: false, setCam: cam => {
     if (view === 'head') frame(cam, av.P.head, 1.1);
