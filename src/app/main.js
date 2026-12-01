@@ -120,7 +120,7 @@ const LEVELS=[0,100,250,450,700,1000];
 // Avatar looks unlock one by one with XP (index matches LOOKS); colours are always free.
 const UNLOCK=Object.fromEntries(Object.entries(OPTS).map(([k,v])=>[k,v.map(x=>x[2])]));
 const isOpen=(k,i)=>S.xp>=UNLOCK[k][i];
-const openLooks=()=>Object.keys(UNLOCK).flatMap(k=>UNLOCK[k].map((x,i)=>isOpen(k,i)?k+i:null)).filter(Boolean);
+const openLooks=()=>Object.keys(UNLOCK).flatMap(k=>UNLOCK[k].map((x,i)=>isOpen(k,i)?k+':'+i:null)).filter(Boolean);
 // Daily challenges: one a day, +30 XP when a finished practice meets it. start presets the practice.
 const CHALLENGES=[
  {title:'Quick-fire topic',text:'Do a Quick practice on a random topic.',test:s=>s.type=='prompt',start:{type:'prompt'}},
@@ -547,8 +547,10 @@ function reward(change,into){
   const now=lvlOf(S.xp).n,star=`<span class="cel-star">${I(P.star,30,1.6)}</span>`;
   if(now>lv)into?into.push({title:`Level ${now} reached!`,text:`You unlocked ${LEVEL_REWARDS[now-1].charAt(0).toLowerCase()+LEVEL_REWARDS[now-1].slice(1)}.`,art:star})
     :toast(`Level ${now} reached · ${LEVEL_REWARDS[now-1]} unlocked`,true);
-  const fresh=openLooks().filter(x=>!looks.has(x)).map(x=>[x.slice(0,-1),+x.slice(-1)]);   // one card for all new looks
-  if(fresh.length){const [k,i]=fresh.at(-1),title=`New look${fresh.length>1?'s':''} unlocked: `+fresh.map(([c,j])=>LOOKS[c][j]).join(' and ');
+  const fresh=openLooks().filter(x=>!looks.has(x)).map(x=>{const [k,i]=x.split(':');return [k,+i]});   // one card for all new looks
+  const order=['outfit','hat','hair','glasses','beard'],rank=c=>(order.indexOf(c)+1||9);fresh.sort((x,y)=>rank(x[0])-rank(y[0]));   // outfits first
+  const names=fresh.map(([c,j])=>LOOKS[c][j]),list=names.length>2?`${names[0]}, ${names[1]} and ${names.length-2} more`:names.join(' and ');
+  if(fresh.length){const [k,i]=fresh[0],title=`New look${fresh.length>1?'s':''} unlocked: `+list;
     into?into.push({title,text:'Your XP paid off. Try it on your avatar.',art:avImg({[k]:i},{size:52,view:k=='outfit'?'body':k=='eyes'?'bust':'head',cls:'round light'}),go:'avatar',goLabel:'Try it on',tab:TAB_OF_SLOT[k]||'face'}):toast(title,true)}
   BADGES.filter(b=>won(b)&&!had.has(b.id)).forEach(b=>{S.badgeDates[b.id]='Today';into?into.push({title:'Badge unlocked: '+b.name,text:b.desc,art:badgeArt(b,52)}):toast('Badge unlocked: '+b.name,true)});
 }
