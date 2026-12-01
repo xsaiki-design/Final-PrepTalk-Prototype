@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Avatar Outfits</title>
+<!-- Dev-only check of the Blender-modelled outfits: front, three-quarter and back. Run `npm run dev`, open /dev/avatar-outfits.html. -->
+<style>body{margin:0;background:#fff;font:13px system-ui}#g{display:grid;grid-template-columns:repeat(6,256px)}img{display:block;width:256px;height:340px}.l{text-align:center;padding:2px 0 10px;color:#333}</style>
+</head>
+<body>
+<div id="g"></div>
+<script type="module">
+import {init,renderView,triangleCount} from '../src/app/avatar/avatar3d.js';
+import {OPTS} from '../src/app/avatar/catalog.js';
+const base={head:'#E8322B',eyes:'bead',mouth:'smile',brows:'soft',cheeks:'blush',hat:'none',hair:'none',beard:'none',glasses:'none',outfit:'tee',
+  topColor:'#FFEDD2',bottomColor:'#1F2B4A',hatColor:'#D7A33C',hairColor:'#5B3A26'};
+const TOPS={tee:'#FFEDD2',long:'#5B7EA6',hoodie:'#D7A33C',santa:'#FFEDD2',blazer:'#1F2B4A',wizard:'#FFEDD2'};
+await init();
+let h='';
+for(const [id,name] of OPTS.outfit){const c={...base,outfit:id,topColor:TOPS[id]};
+  for(const [a,lab] of [[0,'front'],[-.7,'3/4'],[Math.PI,'back']])
+    h+=`<div><img src="${renderView(c,{w:256,h:340,angle:a})}"><div class="l">${name} · ${lab}${a===0?` · ${Math.round(triangleCount(c))} tris`:''}</div></div>`;}
+document.getElementById('g').innerHTML=h;window.__ready=true;
+</script>
+</body>
+</html>
