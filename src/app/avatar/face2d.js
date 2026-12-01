@@ -3,16 +3,21 @@
 
 const INK = '#1A1A1A';
 
-// cfg: { eyes, brows, mouth, cheeks } ids. W is the canvas width; H its height.
-// scale sets the feature size and spread how far apart the eyes and cheeks sit.
-export function drawFace(ctx, W, cfg, { blink = false, H = W, scale = 1, spread = 1 } = {}) {
-  const f = cfg, S = H * scale, lw = k => k * S, CX = W / 2, CY = H / 2;
+// cfg: { eyes, brows, mouth, cheeks, sweat } ids. W is the canvas width; H its height.
+// scale sets the feature size and spread how far apart the eyes and cheeks sit. The 3D head
+// passes its own layout (cy, mouthDy, cheekDy, mouthW) measured from docs/avatar/reference.png.
+export function drawFace(ctx, W, cfg, { blink = false, H = W, scale = 1, spread = 1, cy, mouthDy = .165, cheekDy = .1, mouthW = 1 } = {}) {
+  const f = cfg, S = H * scale, lw = k => k * S, CX = W / 2, CY = cy ?? H / 2;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const EY = CY - .03 * S, EXs = [CX - .165 * S * spread, CX + .165 * S * spread], MY = CY + .165 * S;
-  const ck = [[CX - .265 * S * spread, CY + .1 * S], [CX + .265 * S * spread, CY + .1 * S]];
-  if (f.cheeks === 'blush' || f.cheeks === 'both') {
-    ctx.fillStyle = 'rgba(255,122,140,.55)';
-    ck.forEach(([x, y]) => { ctx.beginPath(); ctx.ellipse(x, y, .062 * S, .036 * S, 0, 0, 7); ctx.fill(); });
+  const EY = CY - .03 * S, EXs = [CX - .165 * S * spread, CX + .165 * S * spread], MY = CY + mouthDy * S;
+  const ck = [[CX - .265 * S * spread, CY + cheekDy * S], [CX + .265 * S * spread, CY + cheekDy * S]];
+  if (f.cheeks === 'blush' || f.cheeks === 'both') {   // soft, feathered pink (#F28B9A at about 60%)
+    ck.forEach(([x, y]) => {
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, .6);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, .075 * S);
+      g.addColorStop(0, 'rgba(242,139,154,.62)'); g.addColorStop(.55, 'rgba(242,139,154,.5)'); g.addColorStop(1, 'rgba(242,139,154,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, .075 * S, 0, 7); ctx.fill(); ctx.restore();
+    });
   }
   if (f.cheeks === 'freckles' || f.cheeks === 'both') {
     ctx.fillStyle = 'rgba(40,20,15,.55)';
@@ -79,6 +84,13 @@ export function drawFace(ctx, W, cfg, { blink = false, H = W, scale = 1, spread 
     if (f.brows === 'worried') brow([x - s * .06 * S, y + .025 * S, x, y, x + s * .058 * S, y - .025 * S]);
     if (f.brows === 'bold') { ctx.save(); ctx.lineWidth = lw(.05); brow([x - .05 * S, y + .004 * S, x, y - .016 * S, x + .05 * S, y + .004 * S]); ctx.restore(); }
   });
+  if (f.sweat) {
+    const x = CX + .36 * S * spread, y = EY - .16 * S, r = .03 * S;
+    ctx.fillStyle = '#9FDBF5'; ctx.strokeStyle = INK; ctx.lineWidth = lw(.008); ctx.beginPath();
+    ctx.moveTo(x, y - r * 2.2); ctx.bezierCurveTo(x + r * .9, y - r * .6, x + r, y, x + r, y + r * .3); ctx.arc(x, y + r * .3, r, 0, Math.PI); ctx.bezierCurveTo(x - r, y, x - r * .9, y - r * .6, x, y - r * 2.2);
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.save(); ctx.translate(CX, MY); ctx.scale(mouthW, 1); ctx.translate(-CX, -MY);
   ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = lw(.022);
   const m = f.mouth, cx = CX;
   if (m === 'smile') { ctx.beginPath(); ctx.moveTo(cx - .048 * S, MY - .006 * S); ctx.quadraticCurveTo(cx, MY + .05 * S, cx + .048 * S, MY - .006 * S); ctx.stroke(); }
@@ -112,6 +124,7 @@ export function drawFace(ctx, W, cfg, { blink = false, H = W, scale = 1, spread 
     ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   if (m === 'flat') { ctx.beginPath(); ctx.moveTo(cx - .04 * S, MY + .01 * S); ctx.lineTo(cx + .04 * S, MY + .01 * S); ctx.stroke(); }
+  ctx.restore();
 }
 function rr(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);

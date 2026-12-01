@@ -177,11 +177,21 @@ const avCfg=(o={})=>{const v={...S,...o},id=k=>OPTS[k][v[k]][0];
    topColor:CLOTH[v.topc][2],bottomColor:CLOTH[v.botc][2],hatColor:CLOTH[v.hatc][2],hairColor:HAIRC[v.hairc][2]}};
 // The 3D module (Three.js) loads in the background. Until it arrives, a flat face stands in.
 let A3=null;
-const loadA3=()=>import('./avatar/avatar3d.js').then(m=>{A3=m;if(['home','profile','avatar','results'].includes(S.screen)){const sc=$('screen'),y=sc.scrollTop;render();sc.scrollTop=y}else paintTabAvatar()}).catch(()=>{});
-// A still image of the avatar. view: bust, head, body or full.
+const loadA3=()=>import('./avatar/avatar3d.js').then(async m=>{await m.init();A3=m;if(['home','profile','avatar','results'].includes(S.screen)){const sc=$('screen'),y=sc.scrollTop;render();sc.scrollTop=y}else{paintTabAvatar();pumpSnaps()}}).catch(()=>{});
+// A still image of the avatar. view: bust, head, body or full. 3D renders that aren't cached yet
+// show the flat face first and are filled in one per frame, so screens never stall.
+let snapQ=[],snapBusy=false,snapId=0;
 function avImg(o={},{size=76,view='bust',pose='rest',cls=''}={}){
-  const c=avCfg(o),src=A3?A3.snapshot(c,{view,size,pose}):faceSwatch(c.head,c,size*2);
-  return `<img class="avimg ${cls}" src="${src}" width="${size}" height="${size}" alt="" aria-hidden="true" draggable="false">`;
+  const c=avCfg(o),opts={view,size,pose};let src=A3&&A3.cachedSnapshot(c,opts),attr='';
+  if(!src){src=faceSwatch(c.head,c,size*2);if(A3){const id='s'+(++snapId);snapQ.push([id,c,opts]);attr=` data-snap="${id}"`}}
+  return `<img class="avimg ${cls}" src="${src}"${attr} width="${size}" height="${size}" alt="" aria-hidden="true" draggable="false">`;
+}
+function pumpSnaps(){
+  if(snapBusy||!snapQ.length||!A3)return;snapBusy=true;
+  const step=()=>{const job=snapQ.shift();if(!job){snapBusy=false;return}
+    const el=document.querySelector(`img[data-snap="${job[0]}"]`);if(el){el.src=A3.snapshot(job[1],job[2]);el.removeAttribute('data-snap')}
+    requestAnimationFrame(step)};
+  requestAnimationFrame(step);
 }
 function lineChart(vals,labels,max,ticks,label){
   const n=vals.length,last=n-1,X=i=>52+i*(n>1?246/last:0),Y=v=>112-v/max*92;
@@ -437,6 +447,7 @@ const dialogs={
 const TAB_OF={history:'history',session:'history',progress:'progress',achievements:'achievements',profile:'profile',reminders:'profile',avatar:'profile'};
 const TABS={home:['Home','home'],history:['History','history'],progress:['Progress','chart'],achievements:['Achievements','trophy'],profile:['Profile','user']};
 function render(){
+  snapQ=[];
   $('screen').innerHTML=screens[S.screen]();
   const cur=TAB_OF[S.screen]||'home',tabs=$('tabs'),keys=Object.keys(TABS);
   if(!tabs.firstChild)tabs.innerHTML='<span class="ind" aria-hidden="true"></span>'+keys.map(k=>`<button data-go="${k}" data-testid="nav-${k}">${k=='profile'?'<span class="tabav"></span>':I(P[TABS[k][1]],22)}${TABS[k][0]}</button>`).join('');
@@ -445,6 +456,7 @@ function render(){
   paintTabAvatar();
   if(S.screen=='avatar'&&A3&&$('av3d'))A3.mountStage($('av3d'),avCfg(),{hop:S.avHop});else if(A3)A3.unmountStage();
   S.avHop=false;
+  pumpSnaps();
   renderModal();
   animateScore();
   const f=$('nameInput')||$('renameIn'); if(f){f.focus();f.select()}
