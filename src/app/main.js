@@ -224,7 +224,16 @@ const pscore=(s,k)=>cl(s.score+POFF[k]);
 // Group and Q&A practices are compared with the last practice of the same kind.
 const cmpLine=s=>{const f=s.group>1?x=>x.group>1:s.qa?x=>x.qa:null,p=f&&S.sessions.find(x=>x!==s&&f(x));if(!p)return '';const d=s.score-p.score;
   return `<p class="small cmp" data-testid="compare">${s.group>1?'Compared with your last group practice':'Compared with your last practice with Q&A'} (${esc(p.name)}): <b>${d>=0?'+':''}${d}</b></p>`};
-const presRows=(s,notes)=>`<div class="pres">${SHARE[s.group].map((v,k)=>`<div class="prow2" style="--pc:${PCOL[k]}"><div class="rowb">${ptag(k)}${score(pscore(s,k))}</div><span class="small">Spoke for ${v}% of the talk</span>${notes?`<p><span class="tc">${PNOTES[k].t}</span> ${PNOTES[k].text}</p>`:''}</div>`).join('')}</div>`;
+// One presenter's score and note for each of the talk's own skills (group skills stay whole-group).
+const PSKILL=['Your strongest part of the talk here. Keep doing what you did.','You spoke fastest in your section. Take a breath before each new point.',
+ 'Two filler words in your first minute. A short pause works better.','Good use of an example: it made your point easy to follow.',
+ 'Your key point came late. Say it in your first sentence.','Your voice dropped at the end of sentences. Keep it up until the last word.',
+ 'Clear handover: you named the next speaker and their part.'];
+const poff=(k,i)=>POFF[k]+((k+1)*(i+3)*7)%11-5;
+const presSkills=(s,k)=>partsOf(s).filter(p=>typeof p[3]=='number').map(([n,v,ic,i])=>{const ps=cl(v+poff(k,i));
+  return `<div class="pskill"><div class="rowb"><b>${n}</b>${score(ps)}</div>${line(ps)}<p class="small">${PSKILL[(k*3+i)%PSKILL.length]}</p></div>`}).join('');
+const presRows=(s,notes)=>`<div class="pres">${SHARE[s.group].map((v,k)=>`<div class="prow2" style="--pc:${PCOL[k]}"><div class="rowb">${ptag(k)}${score(pscore(s,k))}</div><span class="small">Spoke for ${v}% of the talk</span>${notes?`<p><span class="tc">${PNOTES[k].t}</span> ${PNOTES[k].text}</p>`:''}
+  <details class="pdet" data-testid="pres-detail-${k}"><summary>${pname(k)}'s feedback by skill</summary>${presSkills(s,k)}</details></div>`).join('')}</div>`;
 // Feedback text for this session: video sessions get it all; audio-only ones get noVideo where set (null hides it).
 const fb=(s,text,noVideo)=>s.video||noVideo===undefined?text:noVideo;
 const recLabel=s=>s.video?'Audio + video':'Audio only';
