@@ -450,3 +450,5 @@ ul.wins .k svg{flex:none;margin-top:4px}
 .award .ptag{margin-top:2px}
 .award p{margin:2px 0 0}
 @media (prefers-reduced-motion:reduce){.avreact .av,.avreact .arms{animation:none}}
+.note.fix{background:#FBE9DF;border-radius:10px;padding:10px 12px;margin:0 -2px}
+.note.fix .wl{color:var(--terra-text)}
