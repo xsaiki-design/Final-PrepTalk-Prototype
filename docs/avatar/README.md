@@ -33,7 +33,8 @@ Then run `npm run dev` and open `/dev/avatar-sheet.html?compare` to check the re
 - Head: a soft bun (superellipsoid), 1.30 wide, 1.02 tall, 1.15 deep. It is widest just below its middle, with a domed top and a narrower, rounded bottom resting on the collar.
 - Face: a decal shell over the front of the head with UVs projected from the front. It is painted at runtime from a canvas, so expressions and blinks swap instantly.
 - Named materials: `skin`, `shirt`, `trousers`, `shoeUpper`, `shoeSole`, `face`.
-- Rig: `root > hips > spine > head`, `spine > shoulder.L/R > hand.L/R`, `hips > thigh.L/R > shin.L/R > foot.L/R`. Meshes are bone-parented, so each part moves rigidly like a vinyl toy. At load time the bones become axis-aligned pivots, so poses are simple rotations.
+- Arms and mittens are one seamless shape (Blender metaballs), so the thumb blends into the palm with no wrist joint. Sleeves continue the shoulder line, and each trouser leg is a single tube with a soft turned-up hem and a front crease. Sneaker soles have tread.
+- Rig: `root > hips > spine > head`, `spine > shoulder.L/R > hand.L/R`, `hips > thigh.L/R > shin.L/R > foot.L/R`. Meshes are bone-parented, so each part moves rigidly like a vinyl toy. At load time the bones become axis-aligned pivots, so poses are simple rotations. Raised arms lift and stretch slightly, toy-style.
 - About 39,800 triangles in total. The `.glb` is about 900 KB and loads lazily.
 
 ### Rendering
@@ -48,7 +49,5 @@ Then run `npm run dev` and open `/dev/avatar-sheet.html?compare` to check the re
 
 ## Remaining differences from the reference
 
-- Raised hands (cheer, wave, step) sit a little lower and closer to the head than in the reference. The short arms limit how far they can reach.
-- The sit pose reads stubbier: the reference shows longer, splayed legs with visible sole treads.
-- The t-shirt renders slightly cooler and whiter than the reference's warm cream, and the fabric folds are softer.
-- There is no tread pattern on the sneaker soles yet, and no trouser crease.
+- In the cheer pose, the stretched sleeves cover a little more of the raised arms than in the reference.
+- Shirt fabric folds are softer and fewer than the reference's.

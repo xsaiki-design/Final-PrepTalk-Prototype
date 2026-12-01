@@ -9,7 +9,7 @@ export const HEADS = [
 ];
 export const BOLD_HEADS = 8; // the first 8 are bold colours, the rest natural tones
 export const CLOTH = [
-  ['cream', 'Cream', '#EFE7D6'], ['navy', 'Navy', '#1F2B4A'], ['forest', 'Forest', '#1F3D33'], ['denim', 'Denim', '#5B7EA6'],
+  ['cream', 'Cream', '#FFEDD2'], ['navy', 'Navy', '#1F2B4A'], ['forest', 'Forest', '#1F3D33'], ['denim', 'Denim', '#5B7EA6'],
   ['mustard', 'Mustard', '#D7A33C'], ['brick', 'Brick', '#B0503A'], ['lavender', 'Lavender', '#9D8CC9'], ['charcoal', 'Charcoal', '#36383D'],
 ];
 export const HAIRC = [
