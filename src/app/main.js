@@ -1,6 +1,8 @@
 import './app.css';
 import {hooks} from '../testing/hooks.js';
 import {initTestingTriggers} from '../testing/activation.js';
+import {HEADS,BOLD_HEADS,CLOTH,HAIRC,OPTS,PRESETS} from './avatar/catalog.js';
+import {faceSwatch} from './avatar/face2d.js';
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -109,14 +111,14 @@ const HOW={
  'Q&A':['How quickly you get to a direct answer','Answer length: 20 to 45 seconds works best','Pauses and filler words while you think'],
  'Step pacing':['Average time each demo step stays on screen','Steps that run much longer or shorter than the rest','A short hold after each result so viewers can see it']};
 const WEEKS=['Jun 5','Jun 12','Jun 19','Jun 26'];
-const LOOKS={hair:['None','Long','Short','Spiky'],glasses:['None','Round','Shades','Square'],hat:['None','Top hat','Cap','Headphones'],outfit:['Plain top','Hoodie','Blazer','Collar shirt']};
-// Avatar colour choices: skin tone, hair, top, background.
-const COLS={skin:['#F6DCC7','#E2B48C','#B57D56','#6F4A33'],hairc:['#2B2522','#7A4E2D','#D9A441','#B5462F'],top:['#1F3D33','#D2694A','#5E86B5','#8A79AF'],bgc:['#EFEAE0','#D7E9DF','#F7DCCF','#E2DCF2']};
-const COL_NAMES={skin:'Skin',hairc:'Hair',top:'Top',bgc:'Background'};
+// Avatar: every choice is an index into OPTS (catalog.js). Option names, and the XP each look needs.
+const LOOKS=Object.fromEntries(Object.entries(OPTS).map(([k,v])=>[k,v.map(x=>x[1])]));
+const AV_SLOTS={face:['eyes','mouth','brows','cheeks'],head:['hat','hair','beard','glasses'],outfit:['outfit']};
+const TAB_OF_SLOT=Object.fromEntries(Object.entries(AV_SLOTS).flatMap(([t,ks])=>ks.map(k=>[k,t])));
 // Levels: XP needed to reach each one, and what it unlocks.
 const LEVELS=[0,100,250,450,700,1000];
 // Avatar looks unlock one by one with XP (index matches LOOKS); colours are always free.
-const UNLOCK={hair:[0,0,0,300],glasses:[0,100,250,600],hat:[0,800,250,500],outfit:[0,450,650,900]};
+const UNLOCK=Object.fromEntries(Object.entries(OPTS).map(([k,v])=>[k,v.map(x=>x[2])]));
 const isOpen=(k,i)=>S.xp>=UNLOCK[k][i];
 const openLooks=()=>Object.keys(UNLOCK).flatMap(k=>UNLOCK[k].map((x,i)=>isOpen(k,i)?k+i:null)).filter(Boolean);
 // Daily challenges: one a day, +30 XP when a finished practice meets it. start presets the practice.
@@ -136,7 +138,7 @@ const S={screen:'home',name:'Eiqan Ahmed',xp:420,streak:2,reviews:3,type:null,le
   sessions:[sess('Final research talk','research','Jun 26',77,8,true),sess('Capstone group pitch','pitch','Jun 24',79,6,true,{group:3,qa:true}),sess('App walkthrough','demo','Jun 22',76,5,true),sess('Team demo rehearsal','demo','Jun 20',74,8,false,{group:2}),sess('Thesis update','research','Jun 18',72,10),sess('Startup pitch v2','pitch','Jun 17',81,4,true),
    sess('Methods section','research','Jun 15',68,6),sess('Thesis Q&A run','research','Jun 14',70,8,false,{qa:true}),sess('Startup pitch v1','pitch','Jun 12',74,4),sess('Sprint demo','demo','Jun 9',71,5),sess('Lit review dry run','research','Jun 3',62,7)],
   cur:null,from:'history',q:'',show:{research:true,pitch:true,demo:true,prompt:true},renaming:false,bonus:false,modal:null,pending:null,leaveOK:false,
-  editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'hair',hair:0,glasses:0,hat:0,outfit:0,skin:1,hairc:0,top:0,bgc:0,badgeDates:{},prompt:0,celebrate:[],chal:new Date().getDay()%5,chDone:false};
+  editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'face',avHop:false,head:0,eyes:0,mouth:0,brows:1,cheeks:0,hat:0,hair:0,beard:0,glasses:0,outfit:0,topc:0,botc:1,hatc:4,hairc:1,badgeDates:{},prompt:0,celebrate:[],chal:new Date().getDay()%5,chDone:false};
 
 // Badges: one challenge each, with its own emblem shape, colour and mark.
 const BADGES=[
@@ -169,26 +171,18 @@ function badgeArt(b,size){
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${shape}<g transform="translate(${32-11} ${cy-11}) scale(.917)" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${P[b.icon]}"/></g>
    ${on?'':`<g transform="translate(44 44)"><circle cx="8" cy="8" r="9" fill="var(--surface)" stroke="var(--line)"/><g transform="translate(3 3) scale(.42)" fill="none" stroke="var(--mute)" stroke-width="3" stroke-linecap="round"><path d="${P.lock}"/></g></g>`}</svg>`;
 }
-function avatar(size,o){
-  o=Object.assign({hair:S.hair,glasses:S.glasses,hat:S.hat,outfit:S.outfit,skin:S.skin,hairc:S.hairc,top:S.top,bgc:S.bgc},o);
-  const hc=COLS.hairc[o.hairc];
-  const hair=['',`<path fill="${hc}" d="M21 30c-3-13 3-20 11-20s14 7 11 20c-1-7-4-11-11-11s-10 4-11 11z"/>`,
-    `<path fill="${hc}" d="M22 24c0-7 4-11 10-11s10 4 10 11c-3-4-6-5-10-5s-7 1-10 5z"/>`,
-    `<path fill="${hc}" d="M22 24l1-9 4 4 2-8 3 7 3-7 2 8 4-4 1 9c-3-3-6-4-10-4s-7 1-10 4z"/>`][o.hair];
-  const top=COLS.top[o.top],out=['',
-    '<path class="lt" d="M24 43c1 4 4 6 8 6s7-2 8-6M29 48v5M35 48v5"/>',
-    '<path fill="#fff" d="M27 42l5 10 5-10z"/><path class="lt" d="M27 42l4 16M37 42l-4 16"/>',
-    '<path fill="#fff" d="M25 41l7 6-4 3zM39 41l-7 6 4 3z"/>'][o.outfit];
-  const gl=['','<circle class="st" cx="28" cy="26" r="3.4"/><circle class="st" cx="36" cy="26" r="3.4"/><path class="st" d="M31.4 26h1.2"/>',
-    '<circle class="ink" cx="28" cy="26" r="3.6"/><circle class="ink" cx="36" cy="26" r="3.6"/><path class="st" d="M23 25h18"/>',
-    '<rect class="st" x="24.5" y="23.5" width="6" height="5"/><rect class="st" x="33.5" y="23.5" width="6" height="5"/><path class="st" d="M30.5 26h3"/>'][o.glasses];
-  const hat=['','<rect class="ink" x="25" y="5" width="14" height="11"/><rect class="ink" x="19" y="15" width="26" height="3" rx="1.5"/>',
-    '<path class="ink" d="M22 18c0-6 4-9 10-9s10 3 10 9z"/><rect class="ink" x="38" y="15.5" width="11" height="3" rx="1.5"/>',
-    '<path class="st" d="M21 27c0-8 5-13 11-13s11 5 11 13"/><rect class="ink" x="18" y="24" width="5" height="8" rx="2"/><rect class="ink" x="41" y="24" width="5" height="8" rx="2"/>'][o.hat];
-  return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><circle fill="${COLS.bgc[o.bgc]}" cx="32" cy="32" r="32"/>
-   <path class="body" fill="${top}" d="M12 58c0-11 8-17 20-17s20 6 20 17z"/>${out}<circle class="skin" fill="${COLS.skin[o.skin]}" cx="32" cy="26" r="10"/>${hair}${gl}${hat}</svg>`;
+// The avatar as a config for the drawing code. o overrides any choice by index.
+const avCfg=(o={})=>{const v={...S,...o},id=k=>OPTS[k][v[k]][0];
+  return {head:HEADS[v.head][2],eyes:id('eyes'),mouth:id('mouth'),brows:id('brows'),cheeks:id('cheeks'),hat:id('hat'),hair:id('hair'),beard:id('beard'),glasses:id('glasses'),outfit:id('outfit'),
+   topColor:CLOTH[v.topc][2],bottomColor:CLOTH[v.botc][2],hatColor:CLOTH[v.hatc][2],hairColor:HAIRC[v.hairc][2]}};
+// The 3D module (Three.js) loads in the background. Until it arrives, a flat face stands in.
+let A3=null;
+const loadA3=()=>import('./avatar/avatar3d.js').then(m=>{A3=m;if(['home','profile','avatar','results'].includes(S.screen)){const sc=$('screen'),y=sc.scrollTop;render();sc.scrollTop=y}else paintTabAvatar()}).catch(()=>{});
+// A still image of the avatar. view: bust, head, body or full.
+function avImg(o={},{size=76,view='bust',pose='rest',cls=''}={}){
+  const c=avCfg(o),src=A3?A3.snapshot(c,{view,size,pose}):faceSwatch(c.head,c,size*2);
+  return `<img class="avimg ${cls}" src="${src}" width="${size}" height="${size}" alt="" aria-hidden="true" draggable="false">`;
 }
-const noneIcon='<svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true" class="av"><circle class="st" cx="32" cy="32" r="22"/><path class="st" d="M17 47L47 17"/></svg>';
 function lineChart(vals,labels,max,ticks,label){
   const n=vals.length,last=n-1,X=i=>52+i*(n>1?246/last:0),Y=v=>112-v/max*92;
   const pts=vals.map((v,i)=>X(i)+','+Y(v)).join(' ');
@@ -351,8 +345,8 @@ const screens={
  results(){
   const s=S.cur,t=T[s.type];
   return `<div class="head"><span class="eyebrow">Step 3 of 3 · ${t.name}${modeLabel(s)} · ${recLabel(s)}</span>${titleRow(s)}</div>
-  <div class="scorehero">${ring(s.score)}<div><span class="react" data-testid="react">${react(s.score)}</span>
-    <p class="small" style="margin:0">${s.group>1?'Group grade out of 100, for the whole talk':'Out of 100, across all your skills'}</p></div></div>${S.celebrate.length?confetti():''}${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-tab="${c.tab||'outfit'}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
+  <div class="scorehero">${ring(s.score)}<div><span class="react" data-testid="react">${react(s.score)}</span>${avImg({},{size:84,view:'full',pose:s.score>=75?'cheer':'wave',cls:'cheer'})}
+    <p class="small" style="margin:0">${s.group>1?'Group grade out of 100, for the whole talk':'Out of 100, across all your skills'}</p></div></div>${S.celebrate.length?confetti():''}${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-tab="${c.tab||'face'}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
   ${s.group>1?`<section class="sec"><h2 class="eyebrow">Each presenter</h2>${speakBar(s.group)}${presRows(s)}</section>`:''}
   <section class="sec"><h2 class="eyebrow">Your skills${s.group>1?' (whole group)':''}</h2><div class="rows">${partsOf(s).map(([n,v,ic,i])=>nrow({tone:t.tone,icon:ic,title:n+lv(v),extra:line(v),right:score(v),attr:`data-act="review" data-sec="${i}"`})).join('')}</div></section>
   <section class="sec" data-testid="went-well"><h2 class="eyebrow">What went well</h2>${winList(s)}</section>
@@ -381,13 +375,13 @@ const screens={
   <section class="sec"><h2 class="eyebrow">How to earn XP</h2><div>${[['Finish a practice','+50'],['Review your feedback','+20'],['Keep your streak, each day','+10']].map(([a,b])=>`<div class="kv"><span>${a}</span><span class="num">${b}</span></div>`).join('')}</div></section>`;
  },
  profile(){
-  const acc=[S.glasses&&LOOKS.glasses[S.glasses]+' glasses',S.hat&&LOOKS.hat[S.hat]].filter(Boolean).join(', ')||'None';
+  const wear=[S.hat&&LOOKS.hat[S.hat],LOOKS.outfit[S.outfit],S.beard&&LOOKS.beard[S.beard],S.glasses&&LOOKS.glasses[S.glasses]+' glasses'].filter(Boolean).join(' · ');
   return head('Account','Your profile')+
-  `<div class="who"><button class="avbtn" data-go="avatar" data-testid="profile-avatar" aria-label="Change avatar">${avatar(76)}</button><span class="t">${S.editName
+  `<div class="who"><button class="avbtn" data-go="avatar" data-testid="profile-avatar" aria-label="Change avatar">${avImg({},{size:76,cls:'round'})}</button><span class="t">${S.editName
     ?`<span style="display:flex;gap:8px"><input class="text-in" style="flex:1" id="nameInput" aria-label="Your name" value="${esc(S.name)}" maxlength="30"><button class="btn primary" style="width:auto" data-act="saveName">Save</button></span>`
     :`<span class="name">${esc(S.name)}</span><span class="small">Level ${lvlOf(S.xp).n} · ${S.xp} XP</span><button class="link edit-name" data-act="editName">Edit name</button>`}</span></div>
   <div class="rows">${nrow({icon:'trophy',title:'Achievements',sub:`${BADGES.filter(won).length} of ${BADGES.length} badges · Level ${lvlOf(S.xp).n}`,attr:'data-go="achievements"'})}
-   ${nrow({icon:'user',title:'Avatar',sub:`Hair: ${LOOKS.hair[S.hair]} · Accessory: ${acc}`,attr:'data-go="avatar"'})}
+   ${nrow({icon:'user',title:'Avatar',sub:`${HEADS[S.head][1]} · ${wear}`,attr:'data-go="avatar"'})}
    ${nrow({icon:'bell',title:'Practice reminders',sub:S.rem.freq=='off'?'Off':'On · '+remWhen(),attr:'data-go="reminders"'})}
    ${nrow({icon:'sliders',title:'Account',sub:'Edit name and profile details',attr:'data-act="editName"'})}</div>`;
  },
@@ -401,12 +395,27 @@ const screens={
  },
  avatar(){
   const k=S.avTab,nextUp=Object.keys(UNLOCK).flatMap(c=>UNLOCK[c].map((x,i)=>[x,c,i])).filter(([x])=>x>S.xp).sort((a,b)=>a[0]-b[0])[0];
+  const prevXp=Math.max(0,...Object.values(UNLOCK).flat().filter(x=>x<=S.xp)),pct=nextUp?Math.round((S.xp-prevXp)/(nextUp[0]-prevXp)*100):100;
+  const optBtn=(slot,i,art)=>{const open=isOpen(slot,i),name=LOOKS[slot][i];
+    return `<button ${open?`data-set="${slot}:${i}"`:'disabled class="locked"'} data-testid="avatar-option" aria-pressed="${S[slot]==i}" ${open?'':`aria-label="${name}, locked until ${UNLOCK[slot][i]} XP"`}>${art}<span>${name}</span>${open?'':`<span class="lockxp">${I(P.lock,12)}${UNLOCK[slot][i]} XP</span>`}</button>`};
+  const faceOpts=slot=>`<div class="opts">${OPTS[slot].map((x,i)=>{const c=avCfg({[slot]:i});return optBtn(slot,i,`<img class="avimg" src="${faceSwatch(c.head,c,112)}" width="56" height="56" alt="" aria-hidden="true">`)}).join('')}</div>`;
+  const wearOpts=(slot,view)=>`<div class="opts">${OPTS[slot].map((x,i)=>optBtn(slot,i,A3?avImg(slot=='hair'?{hair:i,hat:0}:{[slot]:i},{size:56,view}):`<span class="avph" aria-hidden="true"></span>`)).join('')}</div>`;
+  const dots=(key,list,label,from=0,to=list.length)=>`<div class="swrow"><span class="small">${label}</span><div>${list.slice(from,to).map((v,j)=>{const i=j+from;return `<button data-set="${key}:${i}" data-testid="colour-${key}" aria-pressed="${S[key]==i}" aria-label="${label}: ${v[1]}" style="--c:${v[2]}"></button>`}).join('')}</div></div>`;
+  let body='';
+  if(k=='face')body=`<h2 class="eyebrow avsub">Ready-made faces</h2><div class="opts">${PRESETS.map(([n,p],i)=>{const on=Object.entries(p).every(([s2,id])=>OPTS[s2][S[s2]][0]==id);const c={...avCfg(),...p};
+     return `<button data-act="facePreset" data-i="${i}" aria-pressed="${on}"><img class="avimg" src="${faceSwatch(c.head,c,112)}" width="56" height="56" alt="" aria-hidden="true"><span>${n}</span></button>`}).join('')}</div>
+    <h2 class="eyebrow avsub">Eyes</h2>${faceOpts('eyes')}<h2 class="eyebrow avsub">Mouth</h2>${faceOpts('mouth')}<h2 class="eyebrow avsub">Eyebrows</h2>${faceOpts('brows')}<h2 class="eyebrow avsub">Cheeks</h2>${faceOpts('cheeks')}`;
+  if(k=='colours')body=`<div class="swatches">${dots('head',HEADS,'Bold',0,BOLD_HEADS)}${dots('head',HEADS,'Natural',BOLD_HEADS)}${dots('topc',CLOTH,'Top')}${dots('botc',CLOTH,'Trousers')}${dots('hatc',CLOTH,'Hat')}${dots('hairc',HAIRC,'Hair')}</div>`;
+  if(k=='head')body=`<h2 class="eyebrow avsub">Hats</h2>${wearOpts('hat','head')}<h2 class="eyebrow avsub">Hair</h2>${wearOpts('hair','head')}<h2 class="eyebrow avsub">Facial hair</h2>${wearOpts('beard','head')}<h2 class="eyebrow avsub">Glasses</h2>${wearOpts('glasses','head')}`;
+  if(k=='outfit')body=`<h2 class="eyebrow avsub">Outfits</h2>${wearOpts('outfit','body')}<p class="small">Costumes like the Santa suit and Wizard robe come in their own colours.</p>`;
   return back('profile','Profile')+head('Unlocked with XP','Your avatar')+
-  `<p class="small" data-testid="xp-note">You have <b>${S.xp} XP</b>. ${nextUp?`Next unlock: <b>${LOOKS[nextUp[1]][nextUp[2]]}</b> at ${nextUp[0]} XP. Practices and daily challenges earn XP.`:'Everything is unlocked!'}</p>`+
-  `<div class="avstage">${avatar(132)}</div>`+
-  seg('avtab',k,[['colours','Colours'],['hair','Hair'],['glasses','Glasses'],['hat','Hats'],['outfit','Outfits']],'What to change')+
-  (k=='colours'?`<div class="swatches">${Object.keys(COLS).map(c=>`<div class="swrow"><span class="small">${COL_NAMES[c]}</span><div>${COLS[c].map((v,i)=>`<button data-set="${c}:${i}" data-testid="colour-${c}" aria-pressed="${S[c]==i}" aria-label="${COL_NAMES[c]} colour ${i+1}" style="--c:${v}"></button>`).join('')}</div></div>`).join('')}</div>`
-   :`<div class="opts">${[0,1,2,3].map(i=>{const open=isOpen(k,i);return `<button ${open?`data-set="${k}:${i}"`:'disabled class="locked"'} data-testid="avatar-option" aria-pressed="${S[k]==i}" ${open?'':`aria-label="${LOOKS[k][i]}, locked until ${UNLOCK[k][i]} XP"`}>${i||k=='outfit'?avatar(48,{hair:0,glasses:0,hat:0,outfit:0,[k]:i}):noneIcon}${LOOKS[k][i]}${open?'':`<span class="lockxp">${I(P.lock,12)}${UNLOCK[k][i]} XP</span>`}</button>`}).join('')}</div>`);
+  `<div class="avstage3d"><div class="av3d" id="av3d">${A3?'':`<div class="av3d-wait">${avImg({},{size:120})}<span class="small">Loading your 3D avatar…</span></div>`}</div>
+    <button class="avdice" data-act="avRandom" aria-label="Random look">${I(P.shuffle,20,2)}</button><span class="avhint" aria-hidden="true">Drag to spin</span></div>`+
+  (nextUp?`<div class="avxp" data-testid="xp-note"><div class="rowb"><span class="small"><b>${S.xp}</b> / ${nextUp[0]} XP</span><span class="small">Next: <b>${LOOKS[nextUp[1]][nextUp[2]]}</b></span></div>
+    <div class="xpbar" role="progressbar" aria-label="XP toward your next avatar unlock" aria-valuemin="${prevXp}" aria-valuemax="${nextUp[0]}" aria-valuenow="${S.xp}"><i style="width:${pct}%"></i></div></div>`
+   :`<p class="small" data-testid="xp-note">You have <b>${S.xp} XP</b>. Everything is unlocked!</p>`)+
+  seg('avtab',k,[['face','Face'],['colours','Colours'],['head','Head'],['outfit','Outfit']],'What to change')+body+
+  `<button class="btn primary" data-go="profile">Done</button>`;
  }
 };
 
@@ -430,13 +439,19 @@ const TABS={home:['Home','home'],history:['History','history'],progress:['Progre
 function render(){
   $('screen').innerHTML=screens[S.screen]();
   const cur=TAB_OF[S.screen]||'home',tabs=$('tabs'),keys=Object.keys(TABS);
-  if(!tabs.firstChild)tabs.innerHTML='<span class="ind" aria-hidden="true"></span>'+keys.map(k=>`<button data-go="${k}" data-testid="nav-${k}">${I(P[TABS[k][1]],22)}${TABS[k][0]}</button>`).join('');
+  if(!tabs.firstChild)tabs.innerHTML='<span class="ind" aria-hidden="true"></span>'+keys.map(k=>`<button data-go="${k}" data-testid="nav-${k}">${k=='profile'?'<span class="tabav"></span>':I(P[TABS[k][1]],22)}${TABS[k][0]}</button>`).join('');
   tabs.querySelectorAll('button').forEach((b,i)=>keys[i]==cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   tabs.querySelector('.ind').style.transform=`translateX(${keys.indexOf(cur)*100}%)`;
+  paintTabAvatar();
+  if(S.screen=='avatar'&&A3&&$('av3d'))A3.mountStage($('av3d'),avCfg(),{hop:S.avHop});else if(A3)A3.unmountStage();
+  S.avHop=false;
   renderModal();
   animateScore();
   const f=$('nameInput')||$('renameIn'); if(f){f.focus();f.select()}
 }
+// The Profile tab shows your avatar's head instead of a person icon.
+let tabAvKey='';
+function paintTabAvatar(){const el=document.querySelector('#tabs .tabav');if(!el)return;const key=(A3?'3':'2')+JSON.stringify(avCfg());if(key==tabAvKey)return;tabAvKey=key;el.innerHTML=avImg({},{size:26,view:'head'})}
 function animateScore(){
   const n=document.querySelector('[data-count]'),c=document.querySelector('[data-ring]');if(!n)return;
   const end=+n.dataset.count;if(matchMedia('(prefers-reduced-motion: reduce)').matches){c.style.strokeDashoffset=c.dataset.ring;return}
@@ -471,7 +486,7 @@ function reward(change,into){
     :toast(`Level ${now} reached · ${LEVEL_REWARDS[now-1]} unlocked`,true);
   const fresh=openLooks().filter(x=>!looks.has(x)).map(x=>[x.slice(0,-1),+x.slice(-1)]);   // one card for all new looks
   if(fresh.length){const [k,i]=fresh.at(-1),title=`New look${fresh.length>1?'s':''} unlocked: `+fresh.map(([c,j])=>LOOKS[c][j]).join(' and ');
-    into?into.push({title,text:'Your XP paid off. Try it on your avatar.',art:avatar(52,{hair:0,glasses:0,hat:0,outfit:0,[k]:i}),go:'avatar',goLabel:'Try it on',tab:k}):toast(title,true)}
+    into?into.push({title,text:'Your XP paid off. Try it on your avatar.',art:avImg({[k]:i},{size:52,view:k=='outfit'?'body':k=='eyes'?'bust':'head',cls:'round light'}),go:'avatar',goLabel:'Try it on',tab:TAB_OF_SLOT[k]||'face'}):toast(title,true)}
   BADGES.filter(b=>won(b)&&!had.has(b.id)).forEach(b=>{S.badgeDates[b.id]='Today';into?into.push({title:'Badge unlocked: '+b.name,text:b.desc,art:badgeArt(b,52)}):toast('Badge unlocked: '+b.name,true)});
 }
 function tick(){ // pretend recording: bars move, clock runs. No microphone involved.
@@ -533,8 +548,13 @@ const acts={
  discard(){hooks.event('record_cancel',{detail:`${S.secs}s recorded`});S.leaveOK=true;S.modal=null;go(S.pending||'choose')},
  howScore(el){S.modal={kind:'howScore',id:el.dataset.skill};renderModal()},
  closeModal(){S.modal=null;renderModal()},
- scrim(){if(S.modal)acts.closeModal()}
+ scrim(){if(S.modal)acts.closeModal()},
+ facePreset(el){Object.entries(PRESETS[+el.dataset.i][1]).forEach(([k,id])=>S[k]=OPTS[k].findIndex(x=>x[0]==id));S.avHop=true;keepScroll(render)},
+ avRandom(){const pick=k=>{const ok=OPTS[k].map((x,i)=>i).filter(i=>isOpen(k,i));return ok[Math.floor(Math.random()*ok.length)]},rnd=n=>Math.floor(Math.random()*n);
+  Object.keys(OPTS).forEach(k=>S[k]=pick(k));Object.assign(S,{head:rnd(HEADS.length),topc:rnd(CLOTH.length),botc:rnd(CLOTH.length),hatc:rnd(CLOTH.length),hairc:rnd(HAIRC.length)});
+  S.avHop=true;keepScroll(render)}
 };
+const keepScroll=fn=>{const sc=$('screen'),y=sc.scrollTop;fn();sc.scrollTop=y};
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-go],[data-act],[data-open],[data-badge],[data-set],[data-rem],[data-avtab]');
   if(!el||el.disabled)return;
@@ -544,7 +564,7 @@ document.addEventListener('click',e=>{
   else if(el.dataset.act)acts[el.dataset.act](el);
   else if(el.dataset.open){S.cur=S.sessions.find(s=>s.id==el.dataset.open);S.from='history';go('session')}
   else if(el.dataset.badge){S.modal={kind:'badge',id:el.dataset.badge};renderModal()}
-  else if(el.dataset.set){const[k,v]=el.dataset.set.split(':');S[k]=+v;render()}
+  else if(el.dataset.set){const[k,v]=el.dataset.set.split(':');S[k]=+v;if(S.screen=='avatar'){S.avHop=true;keepScroll(render)}else render()}
   else if(el.dataset.rem){const[k,v]=el.dataset.rem.split(':');S.rem[k]=v;render()}
   else if(el.dataset.avtab){S.avTab=el.dataset.avtab;render()}
 });
@@ -565,3 +585,4 @@ hooks.goHome=()=>{S.leaveOK=true;S.modal=null;go('home')};
 hooks.state=()=>({screen:S.screen,type:S.type,length:S.length,rec:S.rec,modal:S.modal&&S.modal.kind});
 render();
 initTestingTriggers();
+setTimeout(loadA3,250);   // the 3D avatar code arrives after the first paint

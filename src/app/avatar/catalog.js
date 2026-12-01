@@ -1,0 +1,47 @@
+// Avatar catalogue: colours, wardrobe and faces. Each option is [id, name, xp to unlock].
+// The app stores the index of each choice; avatar3d.js and face2d.js draw by id.
+
+export const HEADS = [
+  ['tomato', 'Tomato', '#EE4A42'], ['tangerine', 'Tangerine', '#F38634'], ['sunflower', 'Sunflower', '#F4C02E'], ['lime', 'Lime', '#8FC93A'],
+  ['mint', 'Mint', '#4FC6A2'], ['sky', 'Sky', '#4FA3E3'], ['grape', 'Grape', '#7F55C4'], ['magenta', 'Magenta', '#D84498'],
+  ['porcelain', 'Porcelain', '#F6DAC6'], ['peach', 'Peach', '#EDBE9B'], ['honey', 'Honey', '#D69D74'], ['caramel', 'Caramel', '#B57950'],
+  ['cocoa', 'Cocoa', '#87583B'], ['espresso', 'Espresso', '#5A3A28'],
+];
+export const BOLD_HEADS = 8; // the first 8 are bold colours, the rest natural tones
+export const CLOTH = [
+  ['cream', 'Cream', '#EFE7D6'], ['navy', 'Navy', '#26324F'], ['forest', 'Forest', '#1F3D33'], ['denim', 'Denim', '#5B7EA6'],
+  ['mustard', 'Mustard', '#D7A33C'], ['brick', 'Brick', '#B0503A'], ['lavender', 'Lavender', '#9D8CC9'], ['charcoal', 'Charcoal', '#36383D'],
+];
+export const HAIRC = [
+  ['ink', 'Ink', '#2A211E'], ['chestnut', 'Chestnut', '#5B3A26'], ['auburn', 'Auburn', '#A9562F'],
+  ['blonde', 'Blonde', '#E2B24E'], ['silver', 'Silver', '#DAD4CA'], ['pink', 'Pink', '#F08FB4'],
+];
+
+export const OPTS = {
+  eyes: [['bead', 'Bead', 0], ['shiny', 'Shiny', 0], ['happy', 'Happy', 0], ['dot', 'Dot', 0], ['wink', 'Wink', 0],
+    ['sleepy', 'Sleepy', 0], ['fierce', 'Fierce', 0], ['spiral', 'Spiral', 0], ['heart', 'Heart', 400], ['star', 'Star', 600]],
+  mouth: [['smile', 'Smile', 0], ['grin', 'Big grin', 0], ['teeth', 'Toothy', 0], ['beam', 'Beaming', 0], ['o', 'Oh!', 0],
+    ['cat', 'Cat', 0], ['smirk', 'Smirk', 0], ['tongue', 'Cheeky', 0], ['wobble', 'Wobbly', 0], ['flat', 'Flat', 0]],
+  brows: [['none', 'None', 0], ['soft', 'Soft', 0], ['raised', 'Raised', 0], ['angry', 'Angry', 0], ['worried', 'Worried', 0], ['bold', 'Bold', 0]],
+  cheeks: [['blush', 'Blush', 0], ['freckles', 'Freckles', 0], ['both', 'Both', 0], ['none', 'None', 0]],
+  hat: [['none', 'None', 0], ['beanie', 'Beanie', 0], ['beret', 'Beret', 0], ['bucket', 'Bucket hat', 0], ['cap', 'Cap', 250],
+    ['party', 'Party hat', 500], ['santa', 'Santa hat', 300], ['tophat', 'Top hat', 350], ['phones', 'Headphones', 800],
+    ['wizard', 'Wizard hat', 450], ['crown', 'Crown', 1000]],
+  hair: [['none', 'None', 0], ['tuft', 'Tuft', 0], ['swoop', 'Swoop', 0], ['puff', 'Curly puff', 300]],
+  beard: [['none', 'None', 0], ['moustache', 'Moustache', 0], ['santa', 'Santa beard', 300]],
+  glasses: [['none', 'None', 0], ['round', 'Round', 100], ['shades', 'Shades', 250]],
+  outfit: [['tee', 'T-shirt', 0], ['long', 'Long sleeve', 0], ['hoodie', 'Hoodie', 450], ['santa', 'Santa suit', 400],
+    ['blazer', 'Blazer', 650], ['wizard', 'Wizard robe', 450]],
+};
+
+// Ready-made faces: a quick start, PEAK-style. Values are option ids.
+export const PRESETS = [
+  ['Classic', { eyes: 'bead', brows: 'soft', mouth: 'smile', cheeks: 'blush' }],
+  ['Toothy', { eyes: 'shiny', brows: 'raised', mouth: 'teeth', cheeks: 'freckles' }],
+  ['Cheeky', { eyes: 'wink', brows: 'none', mouth: 'tongue', cheeks: 'blush' }],
+  ['Determined', { eyes: 'fierce', brows: 'angry', mouth: 'flat', cheeks: 'none' }],
+  ['Sleepy', { eyes: 'sleepy', brows: 'none', mouth: 'cat', cheeks: 'blush' }],
+  ['Nervous', { eyes: 'dot', brows: 'worried', mouth: 'wobble', cheeks: 'both' }],
+  ['Dizzy', { eyes: 'spiral', brows: 'worried', mouth: 'o', cheeks: 'none' }],
+  ['Smug', { eyes: 'happy', brows: 'bold', mouth: 'smirk', cheeks: 'freckles' }],
+];

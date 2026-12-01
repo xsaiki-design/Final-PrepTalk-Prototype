@@ -428,3 +428,29 @@ ul.wins .k svg{flex:none;margin-top:4px}
 .xppill{font:800 12px/1 var(--sans);background:var(--sun);color:var(--ink);padding:6px 10px;border-radius:999px}
 .opts button.locked{opacity:.6;cursor:not-allowed;background:var(--sunk)}
 .lockxp{display:inline-flex;align-items:center;gap:3px;font:700 11px/1 var(--sans);color:var(--mute)}
+
+/* ---------- 3D avatar ---------- */
+.avimg{display:block;object-fit:contain;-webkit-user-drag:none;user-select:none}
+.avimg.round{border-radius:50%;background:radial-gradient(70% 70% at 50% 35%,#FFF7E6,#F3E6CF)}
+.avimg.light{background:radial-gradient(70% 70% at 50% 35%,#FFFFFF,#F3E6CF)}
+.avbtn .avimg{width:76px;height:76px}
+.tabav{width:26px;height:26px;border-radius:50%;overflow:hidden;display:block;background:#F3E6CF;box-shadow:0 0 0 1.5px var(--line)}
+.tabav .avimg{width:26px;height:26px}
+.tabs button[aria-current] .tabav{box-shadow:0 0 0 2px var(--terra)}
+.avstage3d{position:relative;height:300px;border-radius:20px;overflow:hidden;border:1px solid var(--line);flex:none;touch-action:pan-y;
+  background:radial-gradient(60% 55% at 50% 36%,#FFFBF0 0%,#F7F0E1 50%,#ECE4D3 100%)}
+.av3d{position:absolute;inset:0}
+.av3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:grab;touch-action:pan-y}
+.av3d canvas:active{cursor:grabbing}
+.av3d-wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.avdice{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:12px;background:var(--sun);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);display:grid;place-items:center;color:var(--ink);padding:0}
+.avdice:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.avhint{position:absolute;left:10px;bottom:10px;font:700 11px/1 var(--sans);color:var(--mute);background:rgba(248,246,241,.85);padding:6px 9px;border-radius:999px;pointer-events:none}
+.avxp{display:flex;flex-direction:column;gap:8px}
+.avsub{margin:4px 0 -6px}
+.opts button .avimg{width:56px;height:56px}
+.opts button span:not(.lockxp){line-height:1.2;text-align:center;padding:0 2px}
+.opts button.locked .avimg{filter:grayscale(1) brightness(.75);opacity:.6}
+.avph{width:56px;height:56px;border-radius:12px;background:var(--sunk)}
+.scorehero .cheer{width:84px;height:84px;margin-top:-4px}
+@media (prefers-reduced-motion:reduce){.avdice:active{transform:none}}
