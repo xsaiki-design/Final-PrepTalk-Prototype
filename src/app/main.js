@@ -115,7 +115,19 @@ const COLS={skin:['#F6DCC7','#E2B48C','#B57D56','#6F4A33'],hairc:['#2B2522','#7A
 const COL_NAMES={skin:'Skin',hairc:'Hair',top:'Top',bgc:'Background'};
 // Levels: XP needed to reach each one, and what it unlocks.
 const LEVELS=[0,100,250,450,700,1000];
-const LEVEL_REWARDS=['Your profile and avatar','Glasses for your avatar','Hats for your avatar','An outfit for your avatar','The Rising Speaker badge and a profile background','App colour themes'];
+// Avatar looks unlock one by one with XP (index matches LOOKS); colours are always free.
+const UNLOCK={hair:[0,0,0,300],glasses:[0,100,250,600],hat:[0,800,250,500],outfit:[0,450,650,900]};
+const isOpen=(k,i)=>S.xp>=UNLOCK[k][i];
+const openLooks=()=>Object.keys(UNLOCK).flatMap(k=>UNLOCK[k].map((x,i)=>isOpen(k,i)?k+i:null)).filter(Boolean);
+// Daily challenges: one a day, +30 XP when a finished practice meets it. start presets the practice.
+const CHALLENGES=[
+ {title:'Quick-fire topic',text:'Do a Quick practice on a random topic.',test:s=>s.type=='prompt',start:{type:'prompt'}},
+ {title:'Face the questions',text:'Finish a practice with Q&A practice turned on.',test:s=>s.qa,start:{qa:1}},
+ {title:'Lights, camera, talk',text:'Record a practice with video on.',test:s=>s.video,start:{video:1}},
+ {title:'Team effort',text:'Practise as a group of 2 or more presenters.',test:s=>s.group>1,start:{group:1}},
+ {title:'Pitch perfect',text:'Score 80 or more on a project pitch.',test:s=>s.type=='pitch'&&s.score>=80,start:{type:'pitch'}}];
+const CH_XP=30;
+const LEVEL_REWARDS=['Your profile and avatar','Round glasses for your avatar','A cap and shades for your avatar','The Hoodie outfit for your avatar','The Rising Speaker badge and a profile background','App colour themes'];
 const lvlOf=xp=>{let n=1;LEVELS.forEach((t,i)=>{if(xp>=t)n=i+1});const cur=LEVELS[n-1],next=LEVELS[n]??null;return {n,cur,next,pct:next?(xp-cur)/(next-cur)*100:100,toGo:next?next-xp:0}};
 
 let sid=0;
@@ -124,7 +136,7 @@ const S={screen:'home',name:'Eiqan Ahmed',xp:420,streak:2,reviews:3,type:null,le
   sessions:[sess('Final research talk','research','Jun 26',77,8,true),sess('Capstone group pitch','pitch','Jun 24',79,6,true,{group:3,qa:true}),sess('App walkthrough','demo','Jun 22',76,5,true),sess('Team demo rehearsal','demo','Jun 20',74,8,false,{group:2}),sess('Thesis update','research','Jun 18',72,10),sess('Startup pitch v2','pitch','Jun 17',81,4,true),
    sess('Methods section','research','Jun 15',68,6),sess('Thesis Q&A run','research','Jun 14',70,8,false,{qa:true}),sess('Startup pitch v1','pitch','Jun 12',74,4),sess('Sprint demo','demo','Jun 9',71,5),sess('Lit review dry run','research','Jun 3',62,7)],
   cur:null,from:'history',q:'',show:{research:true,pitch:true,demo:true,prompt:true},renaming:false,bonus:false,modal:null,pending:null,leaveOK:false,
-  editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'hair',hair:0,glasses:0,hat:0,outfit:0,skin:1,hairc:0,top:0,bgc:0,badgeDates:{},prompt:0,celebrate:[]};
+  editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'hair',hair:0,glasses:0,hat:0,outfit:0,skin:1,hairc:0,top:0,bgc:0,badgeDates:{},prompt:0,celebrate:[],chal:new Date().getDay()%5,chDone:false};
 
 // Badges: one challenge each, with its own emblem shape, colour and mark.
 const BADGES=[
@@ -249,6 +261,10 @@ const winList=s=>`<ul class="sugg wins">${winsOf(s).slice(0,3).map(([k,v])=>`<li
 const suggList=(t,s)=>`<ul class="sugg">${t.sugg.filter(x=>s.video||!x[2]).map(([k,v])=>`<li><span class="k">${k}</span><span>${v}</span></li>`).join('')}</ul>`;
 const titleRow=s=>S.renaming?`<div class="rename"><input class="text-in" id="renameIn" aria-label="Session name" value="${esc(s.name)}" maxlength="40"><button class="btn primary" data-act="saveRename">Save</button></div>`
   :`<div class="titlerow"><h1>${esc(s.name)}</h1><button class="link" data-act="rename">Rename</button></div>`;
+const chalCard=()=>{const c=CHALLENGES[S.chal],h=24-new Date().getHours();
+  return `<section class="chal${S.chDone?' done':''}" data-testid="challenge"><div class="rowb"><span class="eyebrow">${I(P.target,15)} Today’s challenge</span><span class="xppill">+${CH_XP} XP</span></div>
+  <b>${c.title}</b><p class="small">${c.text}</p>
+  ${S.chDone?`<p class="chok" role="status">${I(P.check,16)} Done! A new challenge arrives in ${h} hour${h==1?'':'s'}.</p>`:`<button class="btn primary" data-act="startChallenge" data-testid="start-challenge">Take the challenge</button>`}</section>`};
 const xpBlock=()=>{const L=lvlOf(S.xp);return `<div class="xp"><div class="rowb"><span class="lvl"><span class="eyebrow">Level</span><span class="num">${L.n}</span></span><span class="small">${S.xp}${L.next?' / '+L.next:''} XP</span></div>
   <div class="xpbar" role="progressbar" aria-label="Experience points toward the next level" aria-valuemin="${L.cur}" aria-valuemax="${L.next||S.xp}" aria-valuenow="${S.xp}"><i style="width:${L.pct}%"></i></div>
   <p class="small">${L.next?`${L.toGo} XP to Level ${L.n+1}: ${LEVEL_REWARDS[L.n].charAt(0).toLowerCase()+LEVEL_REWARDS[L.n].slice(1)}.`:'Top level reached.'}</p></div>`};
@@ -275,6 +291,7 @@ const screens={
     <div class="stat${first?' fade':''}"><span class="num big">${S.streak}</span><span class="small">day streak</span></div></div>
    <p class="about${first?' fade':''}">PrepTalk helps you rehearse a talk out loud and shows you what to improve: your pace, filler words, pauses and more.</p>
    <div class="${first?'fade':''}">${xpBlock()}</div>
+   ${chalCard()}
    <button class="btn primary" data-go="choose" data-testid="start-practice">${I(P.mic)}Start practice</button>
    <section class="sec"><div class="rowb"><h2 class="eyebrow">Weekly average score</h2><span class="small">Past month</span></div>${lineChart([62,68,65,77],WEEKS,100,[0,50,100],'Weekly average score')}</section>
    <div class="rows">${nrow({icon:'history',title:'Practice history',sub:`${S.sessions.length} sessions`,attr:'data-go="history"'})}${nrow({icon:'trophy',title:'Achievements',sub:`${BADGES.filter(won).length} of ${BADGES.length} badges`,attr:'data-go="achievements"'})}</div>`;
@@ -335,7 +352,7 @@ const screens={
   const s=S.cur,t=T[s.type];
   return `<div class="head"><span class="eyebrow">Step 3 of 3 · ${t.name}${modeLabel(s)} · ${recLabel(s)}</span>${titleRow(s)}</div>
   <div class="scorehero">${ring(s.score)}<div><span class="react" data-testid="react">${react(s.score)}</span>
-    <p class="small" style="margin:0">${s.group>1?'Group grade out of 100, for the whole talk':'Out of 100, across all your skills'}</p></div></div>${S.celebrate.length?confetti():''}${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
+    <p class="small" style="margin:0">${s.group>1?'Group grade out of 100, for the whole talk':'Out of 100, across all your skills'}</p></div></div>${S.celebrate.length?confetti():''}${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-tab="${c.tab||'outfit'}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
   ${s.group>1?`<section class="sec"><h2 class="eyebrow">Each presenter</h2>${speakBar(s.group)}${presRows(s)}</section>`:''}
   <section class="sec"><h2 class="eyebrow">Your skills${s.group>1?' (whole group)':''}</h2><div class="rows">${partsOf(s).map(([n,v,ic,i])=>nrow({tone:t.tone,icon:ic,title:n+lv(v),extra:line(v),right:score(v),attr:`data-act="review" data-sec="${i}"`})).join('')}</div></section>
   <section class="sec" data-testid="went-well"><h2 class="eyebrow">What went well</h2>${winList(s)}</section>
@@ -383,14 +400,13 @@ const screens={
   (r.freq=='daily'||r.freq=='weekly'?`<label class="field" for="remTime"><span class="eyebrow">Time</span><input class="text-in" id="remTime" type="time" value="${r.time}"></label>`:'');
  },
  avatar(){
-  const k=S.avTab,L=lvlOf(S.xp).n,need={hair:1,glasses:2,hat:3,outfit:4,colours:1}[k];
-  return back('profile','Profile')+head('Unlocked with levels','Your avatar')+
+  const k=S.avTab,nextUp=Object.keys(UNLOCK).flatMap(c=>UNLOCK[c].map((x,i)=>[x,c,i])).filter(([x])=>x>S.xp).sort((a,b)=>a[0]-b[0])[0];
+  return back('profile','Profile')+head('Unlocked with XP','Your avatar')+
+  `<p class="small" data-testid="xp-note">You have <b>${S.xp} XP</b>. ${nextUp?`Next unlock: <b>${LOOKS[nextUp[1]][nextUp[2]]}</b> at ${nextUp[0]} XP. Practices and daily challenges earn XP.`:'Everything is unlocked!'}</p>`+
   `<div class="avstage">${avatar(132)}</div>`+
   seg('avtab',k,[['colours','Colours'],['hair','Hair'],['glasses','Glasses'],['hat','Hats'],['outfit','Outfits']],'What to change')+
-  (L<need?'':k=='colours'?`<div class="swatches">${Object.keys(COLS).map(c=>`<div class="swrow"><span class="small">${COL_NAMES[c]}</span><div>${COLS[c].map((v,i)=>`<button data-set="${c}:${i}" data-testid="colour-${c}" aria-pressed="${S[c]==i}" aria-label="${COL_NAMES[c]} colour ${i+1}" style="--c:${v}"></button>`).join('')}</div></div>`).join('')}</div>`
-   :`<div class="opts">${[0,1,2,3].map(i=>`<button data-set="${k}:${i}" data-testid="avatar-option" aria-pressed="${S[k]==i}">${i||k=='outfit'?avatar(48,{hair:0,glasses:0,hat:0,outfit:0,[k]:i}):noneIcon}${LOOKS[k][i]}</button>`).join('')}</div>`)+
-  (L>=need?''
-   :`<p class="empty">${I(P.lock,16)} Reach Level ${need} to unlock these.</p>`);
+  (k=='colours'?`<div class="swatches">${Object.keys(COLS).map(c=>`<div class="swrow"><span class="small">${COL_NAMES[c]}</span><div>${COLS[c].map((v,i)=>`<button data-set="${c}:${i}" data-testid="colour-${c}" aria-pressed="${S[c]==i}" aria-label="${COL_NAMES[c]} colour ${i+1}" style="--c:${v}"></button>`).join('')}</div></div>`).join('')}</div>`
+   :`<div class="opts">${[0,1,2,3].map(i=>{const open=isOpen(k,i);return `<button ${open?`data-set="${k}:${i}"`:'disabled class="locked"'} data-testid="avatar-option" aria-pressed="${S[k]==i}" ${open?'':`aria-label="${LOOKS[k][i]}, locked until ${UNLOCK[k][i]} XP"`}>${i||k=='outfit'?avatar(48,{hair:0,glasses:0,hat:0,outfit:0,[k]:i}):noneIcon}${LOOKS[k][i]}${open?'':`<span class="lockxp">${I(P.lock,12)}${UNLOCK[k][i]} XP</span>`}</button>`}).join('')}</div>`);
  }
 };
 
@@ -449,10 +465,13 @@ function startPractice(type){S.type=type;S.length=T[type].len;S.phase='talk';S.q
 // Snapshot what is unlocked, apply a change, then announce any new level or badge.
 // into: a list to fill with celebration cards (the results page); otherwise a toast each.
 function reward(change,into){
-  const lv=lvlOf(S.xp).n,had=new Set(BADGES.filter(won).map(b=>b.id));change();
+  const lv=lvlOf(S.xp).n,had=new Set(BADGES.filter(won).map(b=>b.id)),looks=new Set(openLooks());change();
   const now=lvlOf(S.xp).n,star=`<span class="cel-star">${I(P.star,30,1.6)}</span>`;
-  if(now>lv)into?into.push({title:`Level ${now} reached!`,text:`You unlocked ${LEVEL_REWARDS[now-1].charAt(0).toLowerCase()+LEVEL_REWARDS[now-1].slice(1)}.`,art:star,...(now==4?{go:'avatar',goLabel:'Try it on'}:{})})
+  if(now>lv)into?into.push({title:`Level ${now} reached!`,text:`You unlocked ${LEVEL_REWARDS[now-1].charAt(0).toLowerCase()+LEVEL_REWARDS[now-1].slice(1)}.`,art:star})
     :toast(`Level ${now} reached · ${LEVEL_REWARDS[now-1]} unlocked`,true);
+  const fresh=openLooks().filter(x=>!looks.has(x)).map(x=>[x.slice(0,-1),+x.slice(-1)]);   // one card for all new looks
+  if(fresh.length){const [k,i]=fresh.at(-1),title=`New look${fresh.length>1?'s':''} unlocked: `+fresh.map(([c,j])=>LOOKS[c][j]).join(' and ');
+    into?into.push({title,text:'Your XP paid off. Try it on your avatar.',art:avatar(52,{hair:0,glasses:0,hat:0,outfit:0,[k]:i}),go:'avatar',goLabel:'Try it on',tab:k}):toast(title,true)}
   BADGES.filter(b=>won(b)&&!had.has(b.id)).forEach(b=>{S.badgeDates[b.id]='Today';into?into.push({title:'Badge unlocked: '+b.name,text:b.desc,art:badgeArt(b,52)}):toast('Badge unlocked: '+b.name,true)});
 }
 function tick(){ // pretend recording: bars move, clock runs. No microphone involved.
@@ -476,6 +495,7 @@ function toQa(){const c=$('qaCard'),sc=$('screen');if(c)sc.scrollTop+=c.getBound
 const setLen=v=>{v=Math.round(+v);S.length=Math.min(120,Math.max(1,isFinite(v)&&v?v:S.length));const i=$('lenIn');if(i)i.value=S.length};
 const acts={
  pickType(el){startPractice(el.dataset.type)},
+ startChallenge(){const c=CHALLENGES[S.chal].start;if(c.qa)S.qa=1;if(c.video)S.video=1;if(c.group)S.group=S.groupN;hooks.event('challenge_start',{detail:CHALLENGES[S.chal].title});c.type?startPractice(c.type):go('choose')},
  shuffle(){S.prompt=(S.prompt+1+Math.floor(Math.random()*(PROMPTS.length-1)))%PROMPTS.length;$('promptText').textContent=PROMPTS[S.prompt]},
  grpStep(el){S.group=S.groupN=Math.min(5,Math.max(2,S.group+ +el.dataset.d));render()},
  setMode(el){S.mode=el.dataset.m;refreshHistory()},
@@ -484,7 +504,7 @@ const acts={
  nextQ(){S.qn++;render();hooks.event('qa_next',{detail:'question '+(S.qn+1)});toQa()},
  toggleType(el){S.show[el.dataset.type]=!S.show[el.dataset.type];refreshHistory()},
  celebrated(el){const [c]=S.celebrate.splice(+el.dataset.i,1);hooks.event('points_notification_dismissed',{detail:c.title+' (closed)'});   // closes only this card
-  if(el.dataset.go2){S.avTab='outfit';go(el.dataset.go2)}else{const sc=$('screen'),y=sc.scrollTop;render();sc.scrollTop=y}},
+  if(el.dataset.go2){S.avTab=el.dataset.tab;go(el.dataset.go2)}else{const sc=$('screen'),y=sc.scrollTop;render();sc.scrollTop=y}},
  lenStep(el){setLen(S.length+ +el.dataset.d)},
  rec(){if(S.rec=='on'){stopRec();S.rec='paused';render();hooks.event('record_pause')}else{const ev=S.rec=='paused'?'record_resume':'record_start';S.rec='on';render();tick();hooks.event(ev,{detail:(S.video?'audio + video':'audio only')+(S.group>1?`, group of ${S.group}`:'')+(S.qa?', Q&A on':'')})}},
  finish(){
@@ -492,7 +512,9 @@ const acts={
   setTimeout(()=>{if(S.rec!='review'||S.screen!='practice')return;
    const t=T[S.type],s=sess(S.type=='prompt'?PROMPTS[S.prompt]:`${t.name} ${S.group>1?'group ':''}practice`,S.type,'Today',t.score,S.length,!!S.video,{group:S.group,qa:!!S.qa});
    S.cur=s;S.bonus=true;S.leaveOK=true;S.celebrate=[];
-   reward(()=>{S.sessions.unshift(s);S.xp+=60;S.streak+=1},S.celebrate);   // +50 for the practice, +10 for the streak day
+   const ch=!S.chDone&&CHALLENGES[S.chal].test(s);
+   if(ch){S.celebrate.push({title:'Daily challenge done!',text:`${CHALLENGES[S.chal].title}: +${CH_XP} bonus XP.`,art:`<span class="cel-star">${I(P.target,30,1.6)}</span>`});hooks.event('challenge_complete',{detail:CHALLENGES[S.chal].title})}
+   reward(()=>{S.sessions.unshift(s);S.xp+=60+(ch?CH_XP:0);S.streak+=1;if(ch)S.chDone=true},S.celebrate);   // +50 for the practice, +10 for the streak day
    go('results');S.celebrate.forEach(c=>hooks.event('points_notification_shown',{detail:c.title}));
   },1500);
  },
