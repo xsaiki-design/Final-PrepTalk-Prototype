@@ -537,8 +537,15 @@ function initStage() {
   const scene = makeScene(renderer), cam = new THREE.PerspectiveCamera(24, 1, .05, 50), contact = new ContactShadow(); scene.add(contact.plane); void bg;
   const controls = new OrbitControls(cam, canvas); controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = .08; controls.rotateSpeed = .8;
   const faceCanvas = document.createElement('canvas'), faceTex = faceTexture({ eyes: 'bead', mouth: 'smile', brows: 'soft', cheeks: 'blush' }, 'neutral', false, faceCanvas);
+  onTap(canvas);
   st = { canvas, renderer, scene, cam, contact, controls, composer: null, faceCanvas, faceTex, av: null, key: '', cfg: null,
     pose: 'idle', expr: 'neutral', cur: {}, vel: {}, hopT: -1, blinkUntil: 0, nextBlink: 0, raf: 0, marks: [], playUntil: 0, w: 0, h: 0 };
+}
+// A tap on the stage (not a drag) makes the avatar react.
+function onTap(canvas) {
+  let x = 0, y = 0, t0 = 0;
+  canvas.addEventListener('pointerdown', e => { x = e.clientX; y = e.clientY; t0 = performance.now(); });
+  canvas.addEventListener('pointerup', e => { if (Math.hypot(e.clientX - x, e.clientY - y) < 6 && performance.now() - t0 < 350 && !reduce) { play(Math.random() < .5 ? 'cheer' : 'wave'); st.nextFidget = performance.now() + 9000; } });
 }
 function setFace(expr, blink = false) { paintFace(st.faceCanvas, st.cfg, expr, blink); st.faceTex.needsUpdate = true; }
 // Put the live avatar into `el` (the same canvas is re-attached after the app re-renders the screen).
@@ -603,14 +610,28 @@ function loop(ts = 0) {
   st.liftK = reduce ? (p.lift ? 1 : 0) : (st.liftK || 0) + ((p.lift ? 1 : 0) - (st.liftK || 0)) * Math.min(1, dt * 10);
   applyLift(av, st.liftPose, st.liftK);
   if (st.pose === 'wave' && !reduce) av.P.shoulderR.rotation.z = (st.cur.shoulderR?.[2] || 0) + .14 * Math.sin(t * 11);
+  // idle life: a slow weight shift, relaxed arms, and a look around now and then; a small fidget every few seconds
+  if (!reduce && st.pose === 'idle') {
+    const sw = Math.sin(t * .9), look = Math.sin(t * .37) * Math.max(0, Math.sin(t * .23));
+    av.P.hips.rotation.z += .022 * sw; av.P.spine.rotation.z -= .018 * sw;
+    av.P.head.rotation.y += .22 * look; av.P.head.rotation.z += .035 * Math.sin(t * .6 + 1) - .01 * sw;
+    av.P.shoulderL.rotation.z += .03 * Math.sin(t * 1.1); av.P.shoulderR.rotation.z -= .03 * Math.sin(t * 1.1 + .6);
+    if (!st.nextFidget) st.nextFidget = now + 6000;
+    if (now > st.nextFidget && st.hopT < 0) { st.nextFidget = now + 8000 + Math.random() * 6000; play(Math.random() < .65 ? 'wave' : 'cheer'); }
+  }
   // breathing (spine), head lagging slightly; hop with squash and stretch
   const br = reduce ? 0 : Math.sin(t * 2.1);
   av.P.spine.scale.y = 1 + .015 * (br * .5 + .5); av.P.head.position.y = av.P.head.userData.y0 ?? (av.P.head.userData.y0 = av.P.head.position.y);
   av.P.head.position.y = av.P.head.userData.y0 + .006 * Math.sin(t * 2.1 - .21);
   let hy = 0, sx = 1, sy = 1;
   if (st.hopT > 0 && !reduce) {
-    const k = (now - st.hopT) / 520;
-    if (k >= 1) st.hopT = -1; else { if (k < .7) hy = Math.sin(Math.PI * k / .7) * .18; if (k < .12) { sx = 1 + .06 * k / .12; sy = 1 - .06 * k / .12; } else if (k > .62) { const q = Math.sin(Math.PI * (k - .62) / .38); sx = 1 + .07 * q; sy = 1 - .07 * q; } }
+    // crouch, spring up stretched, land with a squash, then a small settle wobble
+    const k = (now - st.hopT) / 680;
+    if (k >= 1) st.hopT = -1;
+    else if (k < .16) { const q = Math.sin(Math.PI / 2 * k / .16); sy = 1 - .09 * q; sx = 1 + .06 * q; }
+    else if (k < .66) { const a = (k - .16) / .5; hy = Math.sin(Math.PI * a) * .22; const st2 = Math.max(0, 1 - a * 2.2); sy = 1 + .08 * st2; sx = 1 - .05 * st2; }
+    else if (k < .82) { const q = Math.sin(Math.PI * (k - .66) / .16); sy = 1 - .08 * q; sx = 1 + .06 * q; }
+    else { const q = Math.sin(Math.PI * 2 * (k - .82) / .18) * (1 - (k - .82) / .18); sy = 1 + .025 * q; sx = 1 - .02 * q; }
   }
   av.root.position.y = (st.cur.rootY?.[0] || 0) + hy; av.root.scale.set(sx, sy, sx);
   if (now > st.nextBlink && st.expr !== 'happy') { setFace(st.expr, true); st.blinkUntil = now + 120; st.nextBlink = now + 3000 + Math.random() * 3000; }
@@ -618,7 +639,7 @@ function loop(ts = 0) {
   st.controls.update();
   // Shadows only need recomputing while something moves (a pose change, a hop); otherwise twice a second.
   const moving = st.playUntil || st.hopT > 0 || Object.values(st.vel).some(v => Math.abs(v[0]) + Math.abs(v[1]) + Math.abs(v[2]) > .01);
-  if (moving || frameNo % 15 === 1) { st.renderer.shadowMap.needsUpdate = true; st.contact.update(st.renderer, st.scene); }
+  if (moving || frameNo % (reduce ? 15 : 3) === 1) { st.renderer.shadowMap.needsUpdate = true; st.contact.update(st.renderer, st.scene); }
   st.composer.render();
   renderMarks(st.renderer, st.cam, av);
   st.raf = requestAnimationFrame(loop);
