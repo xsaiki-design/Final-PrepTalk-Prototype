@@ -428,15 +428,40 @@ ul.wins .k svg{flex:none;margin-top:4px}
 .opts button.locked{opacity:.6;cursor:not-allowed;background:var(--sunk)}
 .lockxp{display:inline-flex;align-items:center;gap:3px;font:700 11px/1 var(--sans);color:var(--mute)}
 
+/* ---------- 3D avatar ---------- */
+.avimg{display:block;object-fit:contain;-webkit-user-drag:none;user-select:none}
+.avimg.round{border-radius:50%;background:radial-gradient(70% 70% at 50% 35%,#FFF7E6,#F3E6CF)}
+.avimg.light{background:radial-gradient(70% 70% at 50% 35%,#FFFFFF,#F3E6CF)}
+.avbtn .avimg{width:76px;height:76px}
+.tabav{width:26px;height:26px;border-radius:50%;overflow:hidden;display:block;background:#F3E6CF;box-shadow:0 0 0 1.5px var(--line)}
+.tabav .avimg{width:26px;height:26px}
+.tabs button[aria-current] .tabav{box-shadow:0 0 0 2px var(--terra)}
+.avstage3d{position:relative;height:300px;border-radius:20px;overflow:hidden;border:1px solid var(--line);flex:none;touch-action:pan-y;
+  background:radial-gradient(60% 55% at 50% 36%,#FFFBF0 0%,#F7F0E1 50%,#ECE4D3 100%)}
+.av3d{position:absolute;inset:0}
+.av3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:grab;touch-action:pan-y}
+.av3d canvas:active{cursor:grabbing}
+.av3d-wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.avdice{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:12px;background:var(--sun);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);display:grid;place-items:center;color:var(--ink);padding:0}
+.avdice:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.avhint{position:absolute;left:10px;bottom:10px;font:700 11px/1 var(--sans);color:var(--mute);background:rgba(248,246,241,.85);padding:6px 9px;border-radius:999px;pointer-events:none}
+.avxp{display:flex;flex-direction:column;gap:8px}
+.avsub{margin:4px 0 -6px}
+.opts button .avimg{width:56px;height:56px}
+.opts button span:not(.lockxp){line-height:1.2;text-align:center;padding:0 2px}
+.opts button.locked .avimg{filter:grayscale(1) brightness(.75);opacity:.6}
+.avph{width:56px;height:56px;border-radius:12px;background:var(--sunk)}
+.scorehero .cheer{width:84px;height:84px;margin-top:-4px}
+@media (prefers-reduced-motion:reduce){.avdice:active{transform:none}}
 /* Reacting avatar */
 .av .eye{fill:var(--ink)}
 .avreact{display:flex;align-items:center;gap:12px}
-.avreact .av{flex:none}
+.avreact .avimg{flex:none}
 .avreact .bubble{position:relative;margin:0;background:var(--surface);border:2px solid var(--ink);border-radius:16px;padding:10px 14px;color:var(--ink);font-weight:600;font-size:15px;line-height:1.4}
 .avreact .bubble::before{content:'';position:absolute;left:-9px;top:50%;width:14px;height:14px;background:var(--surface);border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-50%) rotate(45deg)}
-.avreact.cheer .av{animation:jump 700ms 300ms var(--out) 2 both;transform-origin:50% 100%}
-.avreact.cheer .arms,.avreact.wave .arms{animation:wave 450ms 300ms ease-in-out 4 alternate;transform-origin:47px 50px}
-.avreact.idle .av{animation:nod 900ms 300ms ease-in-out 1}
+.avreact.cheer .avimg{animation:jump 700ms 300ms var(--out) 2 both;transform-origin:50% 100%}
+.avreact.wave .avimg{animation:wave 450ms 300ms ease-in-out 4 alternate;transform-origin:50% 100%}
+.avreact.idle .avimg{animation:nod 900ms 300ms ease-in-out 1}
 .avreact .bubble{font-weight:500}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @keyframes jump{30%{transform:translateY(-14px) scale(1.04)}60%{transform:translateY(0) scale(.98,1.02)}}
@@ -449,6 +474,6 @@ ul.wins .k svg{flex:none;margin-top:4px}
 .award b{display:block;font:600 19px/1.15 var(--serif);color:var(--ink)}
 .award .ptag{margin-top:2px}
 .award p{margin:2px 0 0}
-@media (prefers-reduced-motion:reduce){.avreact .av,.avreact .arms{animation:none}}
+@media (prefers-reduced-motion:reduce){.avreact .avimg{animation:none}}
 .note.fix{background:#FBE9DF;border-radius:10px;padding:10px 12px;margin:0 -2px}
 .note.fix .wl{color:var(--terra-text)}

@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bean Avatar Demo</title>
+<!-- Standalone design demo. Not imported by the app and not part of the Vite build (only index.html is built). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#EDE8DE; --surface:#F8F6F1; --sunk:#EFEAE0; --ink:#1F2A24; --forest:#1F3D33;
+  --terra:#D2694A; --terra-text:#A94A2E; --mute:#56564F; --line:#D6D0C4;
+  --sun:#F6B93B; --sage:#3E9A78; --sky:#4A9BE6;
+  --serif:"Fredoka","Nunito","Arial Rounded MT Bold",sans-serif;
+  --sans:"Nunito","Helvetica Neue",Arial,sans-serif;
+  --out:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--mute);font:15px/1.5 var(--sans);padding:28px 16px 48px}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+b{color:var(--ink)}
+.wrap{display:flex;gap:40px;justify-content:center;align-items:flex-start;flex-wrap:wrap;max-width:1200px;margin:0 auto}
+
+/* ---------- phone ---------- */
+.phone{width:375px;height:812px;flex:none;background:var(--surface);border-radius:44px;box-shadow:0 0 0 10px var(--ink),0 24px 50px rgba(31,42,36,.25);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.status{display:flex;justify-content:space-between;padding:14px 28px 6px;font:700 14px/1 var(--sans);color:var(--ink);flex:none}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 16px 20px;display:flex;flex-direction:column;gap:16px;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.eyebrow{font:600 13px/1.3 var(--sans);color:var(--terra-text)}
+.h1{font:600 34px/1.02 var(--serif);color:var(--ink);letter-spacing:-.02em}
+.small{font-size:14px;line-height:1.5}
+.back{display:flex;align-items:center;gap:4px;color:var(--ink);font-weight:500;background:none;border:0;padding:0;align-self:flex-start}
+.btn{min-height:50px;border-radius:12px;border:2px solid var(--forest);box-shadow:0 4px 0 var(--forest);background:var(--surface);color:var(--forest);font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font-size:15px;transition:transform 90ms,box-shadow 90ms}
+.btn.primary{background:var(--forest);color:var(--surface);box-shadow:0 4px 0 #0F241D}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--forest)}
+.rowb{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px}
+.nrow{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.nrow .ic{width:38px;height:38px;border-radius:12px;background:var(--sunk);display:grid;place-items:center;color:var(--forest);flex:none}
+.nrow .t{flex:1;display:flex;flex-direction:column}
+.nrow .t b{font-size:15px}
+.nrow .t span{font-size:13px}
+.xpbar{height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.xpbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--sun),var(--terra))}
+.num{font:600 28px/1 var(--serif);color:var(--ink)}
+
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--surface);padding:0 10px 22px;position:relative;flex:none}
+.tabs button{background:none;border:0;padding:10px 0 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--mute);position:relative}
+.tabs button[aria-current]{color:var(--ink);font-weight:700}
+.tabs button[aria-current]::before{content:"";position:absolute;top:-1px;width:28px;height:2px;background:var(--terra)}
+.mini{width:24px;height:24px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1.5px var(--ink);display:block}
+.tabs button[aria-current] .mini{box-shadow:0 0 0 2px var(--terra)}
+
+/* home */
+.hero{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.stat{display:flex;flex-direction:column;align-items:center;padding:10px 14px;border-radius:16px;background:#fff;border:1.5px solid var(--line)}
+.chal{position:relative;background:#FFF8E6;border:2px solid var(--ink);border-radius:18px;padding:14px 14px 14px;box-shadow:0 4px 0 var(--ink);display:flex;flex-direction:column;gap:6px;margin-top:26px}
+.chal .xppill{font:800 12px/1 var(--sans);background:var(--sun);color:var(--ink);padding:6px 10px;border-radius:999px;border:1.5px solid var(--ink)}
+.chal .peek{position:absolute;right:12px;top:-50px;width:74px;height:64px;overflow:hidden;pointer-events:none}
+.chal .grip{position:absolute;top:-8px;width:14px;height:12px;border-radius:7px 7px 5px 5px;border:2px solid var(--ink);animation:peek 600ms 250ms var(--out) both}
+.chal .chtext{padding-right:78px}
+.chal .btn{margin-top:6px;width:auto;align-self:flex-start;min-height:42px;padding:0 16px}
+
+/* profile */
+.who{display:flex;gap:16px;align-items:center}
+.avbtn{width:92px;height:92px;border-radius:50%;border:0;padding:0;overflow:hidden;box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--forest);flex:none;position:relative}
+.avbtn .edit{position:absolute;right:2px;bottom:2px}
+.pencil{width:26px;height:26px;border-radius:50%;background:var(--sun);border:2px solid var(--ink);display:grid;place-items:center;position:absolute;left:70px;top:68px}
+.name{font:600 24px/1.1 var(--serif);color:var(--ink)}
+
+/* editor */
+.stagebox{position:relative;border-radius:22px;overflow:hidden;border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink);flex:none}
+.stagebox svg{display:block;width:100%;height:auto}
+.chip{position:absolute;font:700 12px/1 var(--sans);padding:7px 10px;border-radius:999px;background:rgba(248,246,241,.92);color:var(--ink)}
+.chip.tl{top:10px;left:10px}
+.dice{position:absolute;top:8px;right:8px;width:42px;height:42px;border-radius:12px;background:var(--sun);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);display:grid;place-items:center;padding:0}
+.dice:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.xpline{display:flex;align-items:center;gap:10px}
+.xpline .meta{display:flex;justify-content:space-between;font-size:13px}
+.nextico{width:36px;height:36px;border-radius:10px;border:1.5px dashed var(--terra);display:grid;place-items:center;background:#fff8f3;flex:none;overflow:hidden}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1.5px solid var(--forest);border-radius:12px;overflow:hidden;flex:none}
+.seg button{min-height:40px;border:0;background:none;font-weight:700;font-size:14px;color:var(--forest)}
+.seg button+button{border-left:1.5px solid var(--forest)}
+.seg button[aria-pressed=true]{background:var(--forest);color:var(--surface)}
+.sub{display:flex;gap:6px;flex-wrap:wrap}
+.sub button{font:700 13px/1 var(--sans);padding:9px 13px;border-radius:999px;color:var(--mute);background:var(--sunk);border:0}
+.sub button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.opt{border:1.5px solid var(--line);border-radius:14px;padding:5px 0 7px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11.5px;font-weight:700;color:var(--ink);background:#fff;min-height:96px;line-height:1.2;text-align:center}
+.opt svg{display:block}
+.opt[aria-pressed=true]{border-color:var(--forest);box-shadow:inset 0 0 0 1.5px var(--forest);background:var(--sunk)}
+.opt.locked{background:var(--sunk);color:var(--mute)}
+.opt.locked svg{opacity:.4;filter:grayscale(1)}
+.lockxp{display:flex;align-items:center;gap:3px;font:800 10px/1.1 var(--sans);color:var(--mute);padding:0 3px}
+.swrow{display:flex;flex-direction:column;gap:8px}
+.swrow .lbl{font:700 13px/1 var(--sans);color:var(--ink)}
+.dots{display:flex;gap:9px;flex-wrap:wrap}
+.dots button{width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);padding:0}
+.dots button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--surface),0 0 0 4.5px var(--terra)}
+
+/* practice */
+.recorder{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.wave{display:flex;gap:3px;align-items:center;height:60px}
+.wave i{width:4px;border-radius:2px;background:var(--forest);opacity:.75}
+.recbtn{width:76px;height:76px;border-radius:50%;border:4px solid var(--ink);background:#fff;display:grid;place-items:center;padding:0}
+.recbtn i{width:30px;height:30px;border-radius:8px;background:var(--terra)}
+.timer{font:600 30px/1 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* results */
+.scorehero{position:relative;border-radius:22px;border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink);background:linear-gradient(180deg,#FFF4DC,#FCE3CF);padding:14px 10px 0 14px;display:flex;align-items:flex-end;justify-content:space-between;overflow:hidden;height:228px;flex:none}
+.ring{position:relative;width:124px;height:124px;margin:0 0 44px 0;flex:none}
+.ring .n{position:absolute;inset:0;display:grid;place-items:center;font:600 38px/1 var(--serif);color:var(--ink)}
+.ring .n small{font-size:14px;color:var(--mute)}
+.react{position:absolute;left:18px;top:14px;font:800 14px/1 var(--sans);background:var(--sun);color:var(--ink);padding:8px 13px;border-radius:999px;transform:rotate(-4deg);border:2px solid var(--ink);z-index:2}
+.conf{position:absolute;width:8px;height:12px;border-radius:2px}
+.celebrate{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;border:2px solid var(--ink);background:#FFF8E6;box-shadow:0 3px 0 var(--ink)}
+.celebrate .art{width:58px;height:58px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 0 0 2px var(--ink);background:#E2DCF2}
+.celebrate .t{font-weight:800;color:var(--ink);font-size:14px}
+.celebrate .s{font-size:13px}
+.celebrate .go{margin-top:6px;font:700 13px/1 var(--sans);background:none;border:1.5px solid var(--forest);color:var(--forest);border-radius:10px;padding:7px 10px}
+.kv{display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line)}
+.kv .num{font-size:22px}
+
+/* empty state */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:20px 10px}
+.search{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:0 12px;min-height:44px}
+.search input{border:0;outline:0;background:none;font:inherit;color:var(--ink);flex:1}
+
+.toast{position:absolute;left:16px;right:16px;bottom:96px;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;font-weight:600;font-size:14px;opacity:0;transform:translateY(8px);transition:opacity 200ms,transform 200ms;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+
+/* ---------- notes panel ---------- */
+.notes{width:min(100%,520px);display:flex;flex-direction:column;gap:18px}
+.notes h1{font:600 40px/1.02 var(--serif);color:var(--ink);letter-spacing:-.02em}
+.notes h2{font:600 22px/1.15 var(--serif);color:var(--ink)}
+.notes .lede{font-size:16px}
+.pnl{background:var(--surface);border:2px solid var(--ink);border-radius:20px;padding:16px 18px;box-shadow:0 4px 0 var(--ink);display:flex;flex-direction:column;gap:10px}
+.pnl ul{margin:0;padding-left:18px}
+.pnl li{margin-bottom:6px}
+.map{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px}
+.map .y,.map .n{font:800 12px/1 var(--sans);padding:5px 8px;border-radius:999px;align-self:start;text-align:center}
+.map .y{background:#DDEFE5;color:#1F5B43}
+.map .n{background:#F2DCD4;color:#8E3A22}
+.map button{all:unset;cursor:pointer;color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.jump{display:flex;gap:8px;flex-wrap:wrap}
+.jump button{font:700 13px/1 var(--sans);border:1.5px solid var(--forest);color:var(--forest);background:none;border-radius:999px;padding:8px 12px}
+.jump button.on{background:var(--forest);color:#fff}
+
+/* ---------- motion ---------- */
+.bob{animation:bob 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{50%{transform:translateY(-2px) scaleY(1.012)}}
+.blink .eyes{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes blink{0%,94%,100%{transform:none}96.5%{transform:scaleY(.08)}}
+.squash{animation:squash 420ms var(--out);transform-box:fill-box;transform-origin:50% 100%}
+@keyframes squash{0%{transform:scale(1)}30%{transform:scale(1.1,.88)}60%{transform:scale(.95,1.06)}100%{transform:scale(1)}}
+/* victory pose: idle arms swap to pose arms after a small hop */
+.play .arms-a{animation:hideA 1.3s forwards}
+.play .arms-b{opacity:0;animation:showB 1.3s forwards}
+.play .face-a{animation:hideA 1.3s forwards}
+.play .face-b{opacity:0;animation:showB 1.3s forwards}
+@keyframes hideA{0%,22%{opacity:1}23%,100%{opacity:0}}
+@keyframes showB{0%,22%{opacity:0}23%,100%{opacity:1}}
+.play .jump{animation:hop 1.3s var(--out);transform-box:fill-box;transform-origin:50% 100%}
+@keyframes hop{0%{transform:none}12%{transform:scale(1.08,.9)}26%{transform:translateY(-14px) scale(.96,1.05)}42%{transform:translateY(0) scale(1.06,.94)}56%,100%{transform:none}}
+.play.dance .jump{animation:dance 1.3s ease-in-out}
+@keyframes dance{0%{transform:none}15%{transform:rotate(-8deg)}30%{transform:rotate(8deg)}45%{transform:rotate(-8deg)}60%{transform:rotate(8deg)}75%{transform:rotate(-4deg)}100%{transform:none}}
+.play.bow .jump{animation:bow 1.3s ease-in-out}
+@keyframes bow{0%,20%{transform:none}45%,70%{transform:rotate(14deg)}100%{transform:none}}
+.chal .peek svg{animation:peek 600ms 250ms var(--out) both}
+@keyframes peek{from{transform:translateY(40px)}}
+@media (prefers-reduced-motion:reduce){
+  .bob,.blink .eyes,.squash,.play .jump,.chal .peek svg{animation:none!important}
+  .play .arms-a,.play .face-a{animation:none;opacity:0}
+  .play .arms-b,.play .face-b{animation:none;opacity:1}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="shade" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3C4" stop-opacity=".05"/><stop offset="1" stop-color="#FFE7A0" stop-opacity=".42"/></linearGradient>
+    <linearGradient id="w-theatre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2140"/><stop offset="1" stop-color="#44345E"/></linearGradient>
+    <linearGradient id="w-class" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7EEDC"/><stop offset="1" stop-color="#D4E2CB"/></linearGradient>
+    <linearGradient id="w-hall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E2B40"/><stop offset="1" stop-color="#2F4260"/></linearGradient>
+    <linearGradient id="w-sunset" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A4C9C"/><stop offset=".5" stop-color="#E7708A"/><stop offset="1" stop-color="#FFC27A"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A5683F"/><stop offset="1" stop-color="#7A4A2C"/></linearGradient>
+    <linearGradient id="floor2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A57D"/><stop offset="1" stop-color="#A9835C"/></linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B6276"/><stop offset="1" stop-color="#4A4254"/></linearGradient>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <div class="phone" id="phone">
+    <div class="status"><span>9:41</span><span>100%</span></div>
+    <main class="screen" id="screen"></main>
+    <div class="toast" id="toast"></div>
+    <nav class="tabs" id="tabs" aria-label="Main"></nav>
+  </div>
+
+  <div class="notes">
+    <div>
+      <h1>Your bean, in the app</h1>
+      <p class="lede" style="margin-top:10px">This demo is interactive: tap around the phone. The bean appears in a few chosen places, small and still most of the time. It moves only when there's something to celebrate.</p>
+    </div>
+    <div class="jump" id="jump"></div>
+    <div class="pnl" id="why"></div>
+    <div class="pnl">
+      <h2>Where the bean shows up</h2>
+      <div class="map" id="map"></div>
+    </div>
+    <div class="pnl">
+      <h2>Rules it follows</h2>
+      <ul>
+        <li><b>At most one bean per screen</b>, and never bigger than the main content.</li>
+        <li><b>Moves only on arrival or reward.</b> A pose plays once on Results, then it holds still. Otherwise it only blinks.</li>
+        <li><b>Never while you're presenting.</b> The recording screen stays bean-free.</li>
+        <li><b>Never covers a tap target or data.</b> It sits on card edges and in corners.</li>
+        <li><b>Reduced motion</b> skips the hop, squash and bob, and shows the final pose straight away.</li>
+        <li><b>Decorative for screen readers</b> (<code>aria-hidden</code>). Buttons around it carry the labels.</li>
+      </ul>
+    </div>
+    <p class="small">Standalone design demo in <code>mockups/</code>. It isn't connected to the app or the build.</p>
+  </div>
+</div>
+
+<script>
+/* ================= catalog ================= */
+const INK='#1F2A24';
+const SKIN=[['#F2C9A8','Peach'],['#D9A27A','Tan'],['#A86F4C','Brown'],['#6F4A33','Deep'],
+  ['#5AA6E8','Sky'],['#F28B3C','Tangerine'],['#F5C93A','Sunny'],['#E8584A','Tomato'],['#B9D64B','Lime'],['#4CC3A6','Mint'],['#B48BE3','Lilac'],['#F28DBD','Bubblegum']];
+const CLOTH=[['#1F3D33','Forest'],['#D2694A','Terracotta'],['#4A7FC1','Blue'],['#8A79AF','Lavender'],['#F6B93B','Mustard'],['#E2557E','Berry'],['#EFE6D2','Cream'],['#2B2B33','Charcoal']];
+// [id, name, lock] lock: {xp:n} or {badge:'Name'}
+const CAT={
+ eyes:[['round','Round'],['happy','Happy'],['dot','Dot'],['wink','Wink'],['sleepy','Sleepy'],['focus','Focused'],['sparkle','Sparkle',{xp:600}],['starry','Starry',{xp:900}]],
+ mouth:[['smile','Smile'],['grin','Grin'],['teeth','Toothy'],['o','Oh!'],['cat','Cat'],['smirk','Smirk'],['wobble','Nervous'],['tongue','Cheeky',{xp:500}]],
+ cheeks:[['blush','Blush'],['freckles','Freckles'],['both','Both'],['none','None']],
+ hat:[['none','None'],['cap','Cap'],['beanie','Beanie'],['beret','Beret'],['bucket','Bucket hat'],['phones','Headphones'],['bandana','Bandana'],['party','Party hat',{xp:450}],['grad','Grad cap',{badge:'Week warrior'}],['tophat','Top hat',{xp:800}],['wizard','Wizard hat',{xp:1000}],['crown','Crown',{badge:'Steady pace'}]],
+ outfit:[['tee','T-shirt'],['blazer','Blazer'],['collar','Collar shirt'],['sweater','Sweater'],['overalls','Overalls'],['hoodie','Hoodie',{xp:450}],['turtle','Turtleneck',{xp:650}],['vest','Vest + bow tie',{xp:700}],['labcoat','Lab coat',{xp:900}]],
+ pose:[['thumbs','Thumbs up'],['wave','Wave'],['cheer','Cheer'],['bow','Bow'],['salute','Salute',{xp:600}],['dance','Little dance',{xp:800}]],
+ prop:[['none','None'],['mic','Mic',{badge:'No ums',have:1}],['laser','Laser pointer',{badge:'Steady pace',have:1}],['cards','Cue cards',{badge:'3 runs of a talk'}],['lav','Lavalier mic',{badge:'Week warrior'}]],
+ backdrop:[['theatre','Theatre'],['class','Classroom'],['hall','Lecture hall',{xp:700}],['sunset','Rooftop',{xp:1000}]],
+};
+const GROUPS={face:[['eyes','Eyes'],['mouth','Mouth'],['cheeks','Cheeks'],['skin','Skin']],style:[['hat','Hats'],['outfit','Outfits'],['colours','Colours']],show:[['pose','Poses'],['prop','Props'],['backdrop','Backdrops']]};
+const XP=420;
+const isOpen=l=>!l||(l.xp?XP>=l.xp:!!l.have);
+const lockText=l=>l.xp?`${l.xp} XP`:`${l.badge} badge`;
+
+/* ================= state ================= */
+const A={skin:4,eyes:'round',mouth:'smile',cheeks:'blush',hat:'cap',hatc:1,outfit:'blazer',top:0,pose:'thumbs',prop:'mic',backdrop:'theatre'};
+const UI={screen:'home',group:'face',tab:'eyes',squash:false,q:''};
+
+/* ================= drawing ================= */
+const shade=(hex,k)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.min(255,Math.round(r*k));g=Math.min(255,Math.round(g*k));b=Math.min(255,Math.round(b*k));return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)};
+function eyes(t,body){
+  const open=(x,rx=6.4,ry=7.4,pr=3.9)=>`<ellipse cx="${x}" cy="50" rx="${rx}" ry="${ry}" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="${x+1}" cy="51.4" r="${pr}" fill="${INK}"/><circle cx="${x-.4}" cy="49.4" r="1.4" fill="#fff"/>`;
+  const arc=x=>`<path d="M${x-6} 53 Q${x} 44 ${x+6} 53" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+  const one=x=>{
+    if(t=='round')return open(x);
+    if(t=='happy')return arc(x);
+    if(t=='dot')return `<ellipse cx="${x}" cy="51" rx="3.4" ry="4.6" fill="${INK}"/><circle cx="${x-1}" cy="49.5" r="1" fill="#fff"/>`;
+    if(t=='wink')return x<60?open(x):arc(x);
+    if(t=='sparkle')return `<ellipse cx="${x}" cy="50" rx="7.2" ry="8.2" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="${x}" cy="51" r="5.4" fill="${INK}"/><circle cx="${x-1.9}" cy="48.4" r="2" fill="#fff"/><circle cx="${x+2.1}" cy="53.6" r="1" fill="#fff"/>`;
+    if(t=='starry')return `<ellipse cx="${x}" cy="50" rx="7" ry="8" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="${x}" cy="51" r="5" fill="#3B3A7A"/><path d="M${x} 47.2 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1z" fill="#FFE27A"/>`;
+    if(t=='sleepy')return `<ellipse cx="${x}" cy="51" rx="6.2" ry="6" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="${x+.5}" cy="53.4" r="3.4" fill="${INK}"/><path d="M${x-7.4} 51 A7.4 7 0 0 1 ${x+7.4} 51 Z" fill="${body}"/><path d="M${x-7} 51 H${x+7}" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`;
+    if(t=='focus')return `<ellipse cx="${x}" cy="51" rx="5.6" ry="6.4" fill="#fff" stroke="${INK}" stroke-width="2"/><circle cx="${x}" cy="52" r="3.4" fill="${INK}"/>`;
+  };
+  let s=one(47)+one(73);
+  if(t=='focus')s+=`<path d="M40 41 L53 44 M80 41 L67 44" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`;
+  if(t=='sleepy')s+=`<text x="88" y="30" font-family="Fredoka,sans-serif" font-weight="700" font-size="10" fill="${INK}" opacity=".6">z</text>`;
+  return `<g class="eyes">${s}</g>`;
+}
+function mouth(t){
+  if(t=='smile')return `<path d="M53 63 Q60 70 67 63" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;
+  if(t=='grin')return `<path d="M50.5 61.5 Q60 76 69.5 61.5 Z" fill="${INK}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M53 62.6 H67 L66 65 H54 Z" fill="#fff"/><path d="M55 70 Q60 72.5 65 70" stroke="#E86A7A" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(t=='teeth')return `<rect x="50" y="60" width="20" height="9.5" rx="4.5" fill="#fff" stroke="${INK}" stroke-width="2.2"/><path d="M55 60.5 V69 M60 60.5 V69 M65 60.5 V69" stroke="${INK}" stroke-width="1.6"/>`;
+  if(t=='o')return `<ellipse cx="60" cy="65.5" rx="3.6" ry="4.6" fill="${INK}"/>`;
+  if(t=='cat')return `<path d="M52.5 63 q3.75 4.5 7.5 0 q3.75 4.5 7.5 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(t=='smirk')return `<path d="M53 65.5 Q61 68 67.5 61.5" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;
+  if(t=='wobble')return `<path d="M51 65 q2.25 -2.6 4.5 0 t4.5 0 t4.5 0 t4.5 0" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(t=='tongue')return `<path d="M52 62 Q60 72 68 62 Z" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M58 66 q4 7 7 -1" fill="#F07C8C" stroke="${INK}" stroke-width="1.6"/>`;
+  return '';
+}
+function cheeks(t){
+  const blush=`<ellipse cx="38.5" cy="60" rx="5.5" ry="3.4" fill="#FF7F94" opacity=".55"/><ellipse cx="81.5" cy="60" rx="5.5" ry="3.4" fill="#FF7F94" opacity=".55"/>`;
+  const fr=x=>`<circle cx="${x-3}" cy="59" r="1.15" fill="${INK}" opacity=".7"/><circle cx="${x+1}" cy="58" r="1.15" fill="${INK}" opacity=".7"/><circle cx="${x-1}" cy="61.6" r="1.15" fill="${INK}" opacity=".7"/><circle cx="${x+3}" cy="61" r="1.15" fill="${INK}" opacity=".7"/>`;
+  if(t=='blush')return blush;
+  if(t=='freckles')return fr(39)+fr(81);
+  if(t=='both')return blush+fr(39)+fr(81);
+  return '';
+}
+function hat(t,c){
+  const S=`stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`;
+  if(t=='cap')return `<path d="M27.5 40 Q28 14 60 13 Q92 14 92.5 40 Q60 31 27.5 40Z" fill="${c}" ${S}/><path d="M60 13.5 V33" stroke="${shade(c,.78)}" stroke-width="2"/><path d="M84 37 Q104 33 110 41 Q98 46 86 43Z" fill="${shade(c,.85)}" ${S}/><circle cx="60" cy="13" r="3" fill="${shade(c,.8)}" stroke="${INK}" stroke-width="2"/>`;
+  if(t=='beanie')return `<path d="M28 36 Q28 10 60 10 Q92 10 92 36Z" fill="${c}" ${S}/><path d="M40 14 V34 M50 11 V34 M60 10 V34 M70 11 V34 M80 14 V34" stroke="${shade(c,.8)}" stroke-width="2"/><rect x="25" y="30" width="70" height="11" rx="5.5" fill="${shade(c,.86)}" ${S}/><circle cx="60" cy="7" r="6.5" fill="#fff" ${S}/>`;
+  if(t=='beret')return `<path d="M30 30 Q34 10 62 11 Q90 13 90 30 Q60 24 30 30Z" fill="${c}" ${S}/><path d="M61 11 q2 -6 6 -6" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  if(t=='bucket')return `<path d="M36 30 Q37 11 60 11 Q83 11 84 30Z" fill="${c}" ${S}/><path d="M22 34 Q26 25 60 25 Q94 25 98 34 Q92 41 60 39 Q28 41 22 34Z" fill="${shade(c,.88)}" ${S}/><path d="M37 27 H83" stroke="${shade(c,.7)}" stroke-width="3"/>`;
+  if(t=='phones')return `<path d="M27 50 Q26 10 60 10 Q94 10 93 50" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><rect x="19" y="40" width="13" height="22" rx="6" fill="${c}" ${S}/><rect x="88" y="40" width="13" height="22" rx="6" fill="${c}" ${S}/>`;
+  if(t=='bandana')return `<path d="M27 40 Q28 13 60 12 Q92 13 93 40 Q60 30 27 40Z" fill="${c}" ${S}/><circle cx="45" cy="24" r="1.8" fill="#fff"/><circle cx="58" cy="19" r="1.8" fill="#fff"/><circle cx="72" cy="23" r="1.8" fill="#fff"/><circle cx="52" cy="31" r="1.8" fill="#fff"/><circle cx="67" cy="31" r="1.8" fill="#fff"/><circle cx="82" cy="31" r="1.8" fill="#fff"/><path d="M91 37 L102 30 L100 42Z M91 38 L100 48 L91 46Z" fill="${shade(c,.85)}" ${S}/>`;
+  if(t=='party')return `<path d="M44 22 L60 -16 L76 22Z" fill="${c}" ${S}/><path d="M53 4 L67 6 M49 14 L72 16" stroke="#fff" stroke-width="3"/><circle cx="60" cy="-17" r="5" fill="#F6B93B" ${S}/><path d="M42 22 Q60 28 78 22" stroke="${INK}" stroke-width="2.5" fill="none"/>`;
+  if(t=='grad')return `<path d="M40 24 Q40 36 60 36 Q80 36 80 24Z" fill="${INK}"/><path d="M22 20 L60 7 L98 20 L60 33Z" fill="#2B2B33" ${S}/><path d="M60 20 L88 22 L90 38" stroke="#F6B93B" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="87" y="37" width="6" height="8" rx="2" fill="#F6B93B"/>`;
+  if(t=='tophat')return `<rect x="43" y="-8" width="34" height="28" rx="3" fill="${INK}"/><rect x="43" y="11" width="34" height="5" fill="${c}"/><rect x="33" y="17" width="54" height="6" rx="3" fill="${INK}"/>`;
+  if(t=='wizard')return `<path d="M38 24 L66 -18 Q72 -24 78 -18 L74 -14 Q70 -16 68 -12 L84 24Z" fill="${c}" ${S}/><ellipse cx="60" cy="25" rx="36" ry="6.5" fill="${shade(c,.85)}" ${S}/><path d="M56 6 l1.3 3 3 1.3 -3 1.3 -1.3 3 -1.3 -3 -3 -1.3 3 -1.3z M70 12 l1 2 2 1 -2 1 -1 2 -1 -2 -2 -1 2 -1z" fill="#FFE27A"/>`;
+  if(t=='crown')return `<path d="M38 24 L36 4 L48 14 L60 0 L72 14 L84 4 L82 24Z" fill="#F6B93B" ${S}/><circle cx="60" cy="16" r="3" fill="#E2557E" stroke="${INK}" stroke-width="1.6"/><circle cx="46" cy="19" r="2.2" fill="#4A9BE6"/><circle cx="74" cy="19" r="2.2" fill="#4A9BE6"/>`;
+  return '';
+}
+function outfit(t,c){
+  const S=`stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`;
+  const torso=f=>`<path d="M38 102 Q38 84 60 84 Q82 84 82 102 V116 Q82 124 74 124 H46 Q38 124 38 116Z" fill="${f}" ${S}/>`;
+  if(t=='tee')return torso(c)+`<path d="M52 85 Q60 91 68 85" fill="none" stroke="${shade(c,.7)}" stroke-width="2.5"/><circle cx="60" cy="104" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><rect x="58.3" y="100" width="3.4" height="6" rx="1.7" fill="${INK}"/><path d="M57 106 q3 3 6 0 M60 108.5 V110" stroke="${INK}" stroke-width="1.2" fill="none"/>`;
+  if(t=='blazer')return torso(c)+`<path d="M51 84.5 L60 103 L69 84.5Z" fill="#fff" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M58.5 90 L60 96 L61.5 90Z" fill="#D2694A"/><path d="M51 85 L57 106 M69 85 L63 106" stroke="${INK}" stroke-width="1.8" fill="none"/><circle cx="60" cy="112" r="1.8" fill="${INK}"/><circle cx="60" cy="118" r="1.8" fill="${INK}"/>`;
+  if(t=='collar')return torso(c)+`<path d="M50 85 L59 92 L54 97Z M70 85 L61 92 L66 97Z" fill="#fff" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M60 96 V122" stroke="${INK}" stroke-width="1.6" stroke-dasharray="0 6" stroke-linecap="round"/>`;
+  if(t=='sweater')return torso(c)+`<path d="M38.5 108 H81.5" stroke="${shade(c,.75)}" stroke-width="3"/><path d="M44 101 l4 -3 4 3 4 -3 4 3 4 -3 4 3 4 -3 4 3" stroke="#fff" stroke-width="1.8" fill="none" opacity=".8"/><path d="M50 85 Q60 91 70 85" fill="none" stroke="${shade(c,.7)}" stroke-width="3"/>`;
+  if(t=='overalls')return torso('#F4ECDC')+`<path d="M46 98 H74 V120 Q74 124 70 124 H50 Q46 124 46 120Z" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M47 99 L44 86 M73 99 L76 86" stroke="${c}" stroke-width="4"/><circle cx="49" cy="100" r="1.8" fill="#F6B93B" stroke="${INK}"/><circle cx="71" cy="100" r="1.8" fill="#F6B93B" stroke="${INK}"/><rect x="54" y="104" width="12" height="8" rx="2" fill="${shade(c,.85)}" stroke="${INK}" stroke-width="1.4"/>`;
+  if(t=='hoodie')return torso(c)+`<path d="M46 86 Q60 96 74 86" fill="none" stroke="${shade(c,.7)}" stroke-width="5" stroke-linecap="round"/><path d="M55 92 V102 M65 92 V102" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M47 110 H73 V118 H47Z" fill="${shade(c,.88)}" stroke="${INK}" stroke-width="1.5"/>`;
+  if(t=='turtle')return torso(c)+`<rect x="47" y="79" width="26" height="10" rx="5" fill="${shade(c,.85)}" ${S}/><path d="M52 81 V87 M57 81 V87 M63 81 V87 M68 81 V87" stroke="${shade(c,.65)}" stroke-width="1.4"/>`;
+  if(t=='vest')return torso('#fff')+`<path d="M40 94 Q44 86 52 85 L60 106 L68 85 Q76 86 80 94 V116 Q80 123 74 123 H46 Q40 123 40 116Z" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M52 86 L60 90 L52 94Z M68 86 L60 90 L68 94Z" fill="#D2694A" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><circle cx="60" cy="90" r="2" fill="#B04F33"/><circle cx="60" cy="112" r="1.6" fill="${INK}"/><circle cx="60" cy="118" r="1.6" fill="${INK}"/>`;
+  if(t=='labcoat')return torso(c)+`<path d="M38 102 Q38 84 52 84 L58 124 H46 Q38 124 38 116Z M82 102 Q82 84 68 84 L62 124 H74 Q82 124 82 116Z" fill="#F8F8F4" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/><rect x="69" y="104" width="8" height="9" rx="1.5" fill="none" stroke="${INK}" stroke-width="1.4"/><path d="M71 104 V99 M74 104 V100" stroke="#4A7FC1" stroke-width="2" stroke-linecap="round"/>`;
+  return torso(c);
+}
+const POSES={
+  idle:{L:[[42,92],[33,104],[36,118]],R:[[78,92],[87,104],[84,118]]},
+  hold:{L:[[42,92],[30,104],[34,100]],R:[[78,92],[87,104],[84,118]]},
+  thumbs:{L:[[42,92],[33,104],[36,118]],R:[[78,92],[98,98],[96,80]],thumb:true},
+  cheer:{L:[[42,92],[26,82],[22,64]],R:[[78,92],[94,82],[98,64]]},
+  wave:{L:[[42,92],[33,104],[36,118]],R:[[78,92],[96,86],[100,66]],waveLines:true},
+  bow:{L:[[42,92],[46,108],[56,112]],R:[[78,92],[74,108],[64,112]]},
+  salute:{L:[[42,92],[33,104],[36,118]],R:[[78,92],[104,76],[90,38]],salute:true},
+  dance:{L:[[42,92],[24,94],[24,76]],R:[[78,92],[96,102],[102,92]]},
+};
+function arm(a,body,c){
+  const [s,e,h]=a,d=`M${s[0]} ${s[1]} Q${e[0]} ${e[1]} ${h[0]} ${h[1]}`;
+  return `<path d="${d}" stroke="${INK}" stroke-width="12.5" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${c}" stroke-width="7.5" fill="none" stroke-linecap="round"/><circle cx="${h[0]}" cy="${h[1]}" r="6" fill="${body}" stroke="${INK}" stroke-width="2.3"/>`;
+}
+function arms(pose,body,c){
+  const P=POSES[pose];let s=arm(P.L,body,c)+arm(P.R,body,c);
+  if(P.thumb)s+=`<rect x="93" y="66" width="6.5" height="12" rx="3.2" fill="${body}" stroke="${INK}" stroke-width="2.2"/>`;
+  if(P.waveLines)s+=`<path d="M106 58 q5 4 4 10 M110 52 q7 6 6 14" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  if(P.salute)s+=`<path d="M84 33 Q91 30 97 35" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  return s;
+}
+function prop(t,at){
+  const [x,y]=at;
+  if(t=='mic')return `<g transform="translate(${x} ${y-6}) rotate(-18)"><rect x="-3.2" y="-4" width="6.4" height="20" rx="3" fill="${INK}"/><circle cx="0" cy="-9" r="7" fill="#C9CDD2" stroke="${INK}" stroke-width="2.3"/><path d="M-5 -10 H5 M-4 -6.5 H4 M-2 -14 V-4 M2 -14 V-4" stroke="${INK}" stroke-width=".9" opacity=".6"/></g>`;
+  if(t=='cards')return `<g transform="translate(${x} ${y}) rotate(-10)"><rect x="-12" y="-14" width="22" height="15" rx="2" fill="#fff" stroke="${INK}" stroke-width="2"/><rect x="-9" y="-11" width="22" height="15" rx="2" fill="#FFF4D6" stroke="${INK}" stroke-width="2"/><path d="M-5 -6 H8 M-5 -2 H5" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/></g>`;
+  if(t=='laser')return `<g transform="translate(${x} ${y}) rotate(-40)"><rect x="-2.5" y="-14" width="5" height="18" rx="2.5" fill="#5E86B5" stroke="${INK}" stroke-width="1.8"/><path d="M0 -15 L0 -36" stroke="#FF4B4B" stroke-width="2" stroke-linecap="round"/><circle cx="0" cy="-37" r="2.6" fill="#FF4B4B"/></g>`;
+  return '';
+}
+// o: look; opts: {pose, play(fromPose), face override, crop, size}
+function beanInner(o,opt={}){
+  const body=SKIN[o.skin][0],top=CLOTH[o.top][0],hatc=CLOTH[o.hatc][0];
+  const pose=opt.pose||(['mic','cards','laser'].includes(o.prop)?'hold':'idle');
+  let s='';
+  if(!opt.crop)s+=`<ellipse cx="60" cy="141" rx="28" ry="5" fill="#000" opacity=".18"/>`;
+  s+=`<g class="jump">`;
+  s+=`<rect x="46" y="118" width="11" height="18" rx="5" fill="${body}" stroke="${INK}" stroke-width="2.3"/><rect x="63" y="118" width="11" height="18" rx="5" fill="${body}" stroke="${INK}" stroke-width="2.3"/>`;
+  s+=`<path d="M43 140 Q43 132 52 132 Q60 132 59 140Z" fill="${INK}"/><path d="M61 140 Q60 132 68 132 Q77 132 77 140Z" fill="${INK}"/>`;
+  s+=outfit(o.outfit,top);
+  if(o.prop=='lav')s+=`<path d="M53 93 Q49 104 55 112" stroke="${INK}" stroke-width="1" fill="none"/><circle cx="53" cy="92" r="2.4" fill="${INK}"/>`;
+  if(opt.crop=='torso')return s+arms('idle',body,top)+'</g>';
+  s+=`<circle cx="60" cy="50" r="34" fill="${body}" stroke="${INK}" stroke-width="2.6"/><circle cx="60" cy="50" r="33" fill="url(#shade)"/>`;
+  s+=cheeks(o.cheeks);
+  const face=(e,m)=>eyes(e,body)+mouth(m);
+  if(opt.play){s+=`<g class="face-a">${face(o.eyes,o.mouth)}</g><g class="face-b">${face(opt.winEyes||o.eyes,opt.winMouth||o.mouth)}</g>`}
+  else s+=face(opt.eyes||o.eyes,opt.mouth||o.mouth);
+  s+=hat(o.hat,hatc);
+  const propAt=P=>POSES[P].L[2];
+  if(opt.play){
+    const from=['mic','cards','laser'].includes(o.prop)?'hold':'idle';
+    s+=`<g class="arms-a">${arms(from,body,top)}${prop(o.prop,propAt(from))}</g><g class="arms-b">${arms(pose,body,top)}${pose=='bow'?'':prop(o.prop,propAt(pose))}</g>`;
+  } else s+=arms(pose,body,top)+prop(o.prop,propAt(pose));
+  return s+'</g>';
+}
+const CROPS={face:'18 6 84 84',head:'14 -22 92 92',torso:'24 76 72 64',full:'-6 -26 132 172'};
+function bean(o,opt={}){
+  const crop=opt.crop,vb=crop?CROPS[crop]:'0 -8 120 152',w=opt.size||120,h=crop?Math.round(w*(+vb.split(' ')[3])/(+vb.split(' ')[2])):Math.round(w*152/120);
+  return `<svg width="${w}" height="${h}" viewBox="${vb}" aria-hidden="true" style="overflow:${crop?'hidden':'visible'}" class="${opt.cls||''}">${beanInner(o,opt)}</svg>`;
+}
+
+/* ================= stage ================= */
+function audience(w,h,cols){let a='';for(let i=0;i<9;i++){const x=10+i*42+(i%2?8:0),y=h-6+(i%2?4:0),r=17+(i%3);a+=`<circle cx="${x}" cy="${y-r-6}" r="${r*.62}" fill="${cols[i%3]}"/><path d="M${x-r} ${y+10} Q${x-r} ${y-r+4} ${x} ${y-r+2} Q${x+r} ${y-r+4} ${x+r} ${y+10}Z" fill="${cols[i%3]}"/>`}return a}
+function lectern(x){return `<g transform="translate(${x} 0)"><path d="M0 172 H52 L46 236 H6Z" fill="#2F5A4B" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="-5" y="164" width="62" height="11" rx="3" fill="#3E7462" stroke="${INK}" stroke-width="2.5"/><path d="M14 192 H38" stroke="#F6B93B" stroke-width="3" stroke-linecap="round"/><path d="M10 165 Q2 146 -12 140" stroke="${INK}" stroke-width="2.4" fill="none"/><ellipse cx="-14" cy="139" rx="4" ry="3" fill="${INK}"/></g>`}
+function stage(inner,bd,w=339,h=272){
+  const cx=w/2;let back='',front='';
+  if(bd=='theatre'){
+    const cL=`<path d="M0 0 H62 Q46 60 54 120 Q40 180 30 ${h} H0Z" fill="#B23F2C"/><path d="M14 0 Q8 90 12 ${h} M32 0 Q26 100 22 ${h-20} M48 0 Q38 80 42 140" stroke="#8E2E20" stroke-width="5" fill="none" opacity=".7"/>`;
+    let val='';for(let i=0;i<10;i++){const x=i*36;val+=`<path d="M${x} 0 H${x+36} V16 Q${x+18} 30 ${x} 16Z" fill="#C24A33" stroke="#8E2E20" stroke-width="2"/>`}
+    back=`<rect width="${w}" height="${h}" fill="url(#w-theatre)"/><polygon points="${cx-26},0 ${cx+26},0 ${cx+104},212 ${cx-104},212" fill="url(#beam)"/><rect y="200" width="${w}" height="${h-200}" fill="url(#floor)"/><path d="M0 214 H${w} M0 232 H${w} M0 252 H${w}" stroke="#6A3F25" stroke-width="1.5" opacity=".6"/><rect y="198" width="${w}" height="5" fill="#5C3720"/><ellipse cx="${cx-18}" cy="214" rx="92" ry="16" fill="#FFE7A0" opacity=".5"/>${cL}<g transform="translate(${w} 0) scale(-1 1)">${cL}</g>${val}`;
+    front=audience(w,h,['#16101F','#1C1528','#130E1B']);
+  } else if(bd=='class'){
+    back=`<rect width="${w}" height="${h}" fill="url(#w-class)"/><rect x="40" y="34" width="${w-80}" height="118" rx="6" fill="#2F5446" stroke="#7A5634" stroke-width="7"/><path d="M62 64 q20 -14 40 0 t40 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".75" stroke-linecap="round"/><path d="M62 92 H140 M62 110 H118" stroke="#fff" stroke-width="2.5" opacity=".6" stroke-linecap="round"/><path d="M200 120 L216 84 L232 104 L250 70 L268 96" stroke="#F6B93B" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="${w-90}" y="150" width="34" height="5" rx="2" fill="#C9A57D"/><rect y="200" width="${w}" height="${h-200}" fill="url(#floor2)"/><rect y="198" width="${w}" height="4" fill="#8F6D4A"/><circle cx="${w-30}" cy="22" r="11" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M${w-30} 15 V22 L${w-25} 25" stroke="${INK}" stroke-width="1.8" fill="none"/>`;
+    front=audience(w,h,['#3E5A50','#486A5E','#35504A']);
+  } else if(bd=='hall'){
+    back=`<rect width="${w}" height="${h}" fill="url(#w-hall)"/><rect x="62" y="22" width="${w-124}" height="104" rx="4" fill="#F4F2EC" stroke="${INK}" stroke-width="2.5"/><rect x="84" y="44" width="60" height="7" rx="3" fill="#1F3D33"/><rect x="84" y="58" width="90" height="5" rx="2.5" fill="#C9C3B6"/><path d="M190 108 V80 M206 108 V66 M222 108 V90 M238 108 V56" stroke="#D2694A" stroke-width="9"/><polygon points="${cx-30},0 ${cx+30},0 ${cx+96},212 ${cx-96},212" fill="url(#beam)" opacity=".7"/><rect y="200" width="${w}" height="${h-200}" fill="#3A2A22"/><rect y="198" width="${w}" height="5" fill="#241812"/><ellipse cx="${cx-18}" cy="214" rx="92" ry="14" fill="#FFE7A0" opacity=".35"/>`;
+    front=audience(w,h,['#0E1522','#131C2C','#0B111B']);
+  } else {
+    back=`<rect width="${w}" height="${h}" fill="url(#w-sunset)"/><circle cx="${w-80}" cy="150" r="40" fill="#FFE08A" opacity=".9"/><path d="M0 200 V130 H30 V110 H62 V140 H84 V96 H110 V150 H140 V120 H170 V200Z M200 200 V140 H226 V104 H250 V150 H280 V126 H310 V100 H${w} V200Z" fill="#3F2E5A" opacity=".85"/><g fill="#FFD27A" opacity=".8"><rect x="38" y="120" width="4" height="5"/><rect x="92" y="108" width="4" height="5"/><rect x="232" y="116" width="4" height="5"/><rect x="316" y="112" width="4" height="5"/></g><rect y="198" width="${w}" height="${h-198}" fill="url(#roof)"/><path d="M0 198 H${w}" stroke="#2E2836" stroke-width="5"/><path d="M0 212 H${w}" stroke="#8C8399" stroke-width="2" stroke-dasharray="10 8"/>`;
+    front=audience(w,h,['#2A2036','#33283F','#251C30']);
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${back}${lectern(cx+70)}<g transform="translate(${cx-18-60} 74)">${inner}</g>${front}</svg>`;
+}
+
+/* ================= helpers ================= */
+const $=id=>document.getElementById(id);
+const I=(d,s=20,w=1.8)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const P={left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',home:'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z',history:'M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2',chart:'M4 19h16M6 15l4-5 4 3 5-7',trophy:'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8',lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',mic:'M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3zM6 11.5a6 6 0 0 0 12 0M12 17.5V21',target:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c0-4 3-6 7-6s7 2 7 6',sliders:'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',book:'M3 5.5C5 4.5 8 4.5 12 6.5c4-2 7-2 9-1v13c-2-1-5-1-9 1-4-2-7-2-9-1zM12 6.5v13',horn:'M4 10v4h3l7 4V6L7 10zM17.5 9a4 4 0 0 1 0 6',pencil:'M4 20l4-1 10-10-3-3L5 16zM14 6l3 3'};
+const nrow=(ic,t,s,act)=>`<button class="nrow" ${act||''}><span class="ic">${I(ic)}</span><span class="t"><b>${t}</b><span>${s}</span></span>${I(P.right,18)}</button>`;
+const nameOf=(k,id)=>(CAT[k].find(x=>x[0]==id)||[,''])[1];
+const BG='#E2DCF2';
+const headCircle=(size,ring)=>`<span class="mini" style="width:${size}px;height:${size}px;background:${BG}">${bean(A,{crop:'face',size})}</span>`;
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1800)}
+
+/* ================= screens ================= */
+const screens={
+ home(){return `<div class="hero"><div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Welcome back</span><div class="h1">Ready to rehearse?</div></div>
+   <div class="stat"><span class="num">2</span><span class="small">day streak</span></div></div>
+   <p class="small">PrepTalk helps you rehearse a talk out loud and shows you what to improve: your pace, filler words, pauses and more.</p>
+   <div style="display:flex;flex-direction:column;gap:8px"><div class="rowb"><span class="eyebrow">Level 3</span><span class="small">420 / 450 XP</span></div><div class="xpbar"><i style="width:68%"></i></div></div>
+   <section class="chal"><span class="peek blink">${bean(A,{crop:'head',size:74})}</span><span class="grip" style="right:22px;background:${SKIN[A.skin][0]}"></span><span class="grip" style="right:62px;background:${SKIN[A.skin][0]}"></span>
+     <div class="rowb"><span class="eyebrow" style="display:flex;gap:6px;align-items:center">${I(P.target,15)} Today’s challenge</span></div>
+     <div class="chtext"><b>Pitch perfect</b><p class="small">Score 80 or more on a project pitch.</p></div>
+     <div class="rowb"><button class="btn primary" data-go="practice">Take the challenge</button><span class="xppill">+30 XP</span></div></section>
+   <button class="btn primary" data-go="practice">${I(P.mic)}Start practice</button>
+   <div>${nrow(P.history,'Practice history','11 sessions','data-go="history"')}${nrow(P.trophy,'Achievements','3 of 8 badges','data-go="achievements"')}</div>`},
+ practice(){const bars=Array.from({length:36},(_,i)=>`<i style="height:${8+Math.abs(Math.sin(i*1.7))*44}px"></i>`).join('');
+  return `<button class="back" data-go="home">${I(P.left,18)}Home</button><div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Step 2 of 3</span><div class="h1">Project pitch</div><p class="small">Pause before your key takeaway.</p></div>
+   <div class="recorder"><div class="wave">${bars}</div><div class="timer">01:42</div><button class="recbtn" aria-label="Pause recording"><i></i></button><p class="small">Recording audio. Tap to pause.</p></div>
+   <button class="btn primary" data-act="finish">Finish</button>
+   <p class="small" style="background:var(--sunk);padding:10px 12px;border-radius:12px"><b>No bean here, on purpose.</b> While you're presenting, nothing on screen should compete for your attention.</p>`},
+ results(){
+  let conf='';const cc=['#F6B93B','#D2694A','#4A9BE6','#3E9A78','#E2557E','#7A68CF'];[[150,30,20],[180,96,45],[205,20,10],[318,36,-20],[300,128,60],[246,12,30],[130,130,-50],[330,172,15],[22,190,25]].forEach(([x,y,r],i)=>conf+=`<i class="conf" style="left:${x}px;top:${y}px;background:${cc[i%6]};transform:rotate(${r}deg)"></i>`);
+  const win={thumbs:['happy','grin'],cheer:['sparkle','o'],wave:['round','smile'],bow:['happy','smile'],salute:['wink','teeth'],dance:['happy','teeth']}[A.pose];
+  return `<div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Step 3 of 3 · Project pitch · Audio only</span><div class="h1">Startup pitch v3</div></div>
+   <div class="scorehero">${conf}<span class="react">Solid work!</span>
+    <div class="ring"><svg width="124" height="124" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="#fff" stroke="${INK}" stroke-width="2.5"/><circle cx="60" cy="60" r="44" fill="none" stroke="#EFE6D6" stroke-width="10"/><circle cx="60" cy="60" r="44" fill="none" stroke="#F6B93B" stroke-width="10" stroke-linecap="round" stroke-dasharray="${2*Math.PI*44*.81} 999" transform="rotate(-90 60 60)"/></svg><span class="n"><span>81<small>/100</small></span></span></div>
+    <div style="margin-right:2px">${bean(A,{pose:A.pose,play:true,winEyes:win[0],winMouth:win[1],size:152,cls:'play '+A.pose})}</div></div>
+   <div class="celebrate"><span class="art">${bean({...A,prop:'none'},{crop:'face',size:58})}</span><div><div class="t">Prop unlocked: Mic</div><div class="s">You earned the No ums badge.</div><button class="go" data-tab="prop" data-go="avatar">Equip it</button></div></div>
+   <section style="display:flex;flex-direction:column"><span class="eyebrow" style="margin-bottom:4px">Your skills</span>
+    <div class="kv"><b>Delivery</b><span class="num">84</span></div><div class="kv"><b>Persuasiveness</b><span class="num">82</span></div><div class="kv"><b>Timing and pacing</b><span class="num">78</span></div></section>
+   <button class="btn primary">See all my feedback</button><button class="btn" data-go="home">Done</button>`},
+ history(){const rows=[['Final research talk','Research · Jun 26','77',P.book],['Capstone group pitch','Pitch · Jun 24','79',P.horn],['App walkthrough','Demo · Jun 22','76',P.screen||P.book],['Startup pitch v2','Pitch · Jun 17','81',P.horn],['Thesis update','Research · Jun 18','72',P.book]];
+  const q=UI.q.trim().toLowerCase(),v=rows.filter(r=>!q||(r[0]+r[1]).toLowerCase().includes(q));
+  return `<div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">11 practices</span><div class="h1">History</div></div>
+   <label class="search">${I(P.search,18)}<input id="q" placeholder="Search practices" value="${UI.q.replace(/"/g,'&quot;')}" autocomplete="off"></label>
+   <p class="small" style="margin-top:-6px">Try searching “keynote” to see the empty state.</p>
+   ${v.length?`<div>${v.map(r=>`<div class="nrow"><span class="ic">${I(r[3])}</span><span class="t"><b>${r[0]}</b><span>${r[1]}</span></span><span class="num" style="font-size:20px">${r[2]}</span></div>`).join('')}</div>`
+   :`<div class="empty">${bean(A,{crop:'full',size:110,eyes:'round',mouth:'o',pose:'idle',cls:'blink'})}<b style="font-size:16px">No practices match “${UI.q.replace(/</g,'&lt;')}”</b><p class="small">Try another word, or clear the search.</p><button class="btn" style="width:auto;padding:0 18px;min-height:42px" data-act="clearQ">Clear search</button></div>`}`},
+ progress(){return `<div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Past month</span><div class="h1">Your progress</div></div>
+   <div class="card"><span class="eyebrow">Score at each practice</span><svg viewBox="0 0 300 120" style="width:100%;margin-top:8px"><polyline points="10,90 50,80 90,84 130,62 170,70 210,50 250,56 290,40" fill="none" stroke="${'#1F3D33'}" stroke-width="3" stroke-linejoin="round"/>${[[10,90],[50,80],[90,84],[130,62],[170,70],[210,50],[250,56],[290,40]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="#D2694A"/>`).join('')}</svg></div>
+   <p class="small" style="background:var(--sunk);padding:10px 12px;border-radius:12px"><b>No bean here.</b> Charts and data screens stay clean so the numbers are easy to read.</p>`},
+ achievements(){return `<div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Level 3 · 3 of 8 badges</span><div class="h1">Achievements</div></div>
+   <div class="card" style="display:flex;gap:12px;align-items:center"><span class="nextico" style="width:56px;height:56px;border-radius:14px">${bean({...A,outfit:'hoodie',top:1},{crop:'torso',size:52})}</span><div style="flex:1"><span class="small"><b>30 XP</b> to your next unlock</span><div class="xpbar" style="margin:6px 0"><i style="width:93%"></i></div><span class="small">Next: <b>Hoodie</b> outfit</span></div></div>
+   <p class="small" style="background:var(--sunk);padding:10px 12px;border-radius:12px"><b>Only the reward preview uses your bean</b>, wearing the item you're about to unlock. The badge grid stays as it is.</p>`},
+ profile(){return `<div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Account</span><div class="h1">Your profile</div></div>
+   <div class="who" style="position:relative"><button class="avbtn blink" data-go="avatar" aria-label="Edit avatar" style="background:${BG}">${bean(A,{crop:'head',size:92})}</button><span class="pencil">${I(P.pencil,14,2.2)}</span>
+    <div style="display:flex;flex-direction:column;gap:2px"><span class="name">Eiqan Ahmed</span><span class="small">Level 3 · 420 XP</span></div></div>
+   <div>${nrow(P.user,'Avatar',`${SKIN[A.skin][1]} bean · ${nameOf('hat',A.hat)} · ${nameOf('outfit',A.outfit)}`,'data-go="avatar"')}${nrow(P.trophy,'Achievements','3 of 8 badges · Level 3','data-go="achievements"')}${nrow(P.bell,'Practice reminders','Off')}${nrow(P.sliders,'Account','Edit name and profile details')}</div>`},
+ avatar(){
+  const g=UI.group,k=UI.tab;
+  const inner=`<g class="bob ${UI.squash?'squash':''}"><g class="blink">${beanInner(A,{})}</g></g>`;
+  let body='';
+  if(k=='skin'){body=`<div class="swrow"><span class="lbl">Realistic</span><div class="dots">${SKIN.slice(0,4).map((c,i)=>`<button data-set="skin:${i}" aria-pressed="${A.skin==i}" aria-label="${c[1]}" style="background:${c[0]}"></button>`).join('')}</div></div>
+     <div class="swrow"><span class="lbl">Bright</span><div class="dots">${SKIN.slice(4).map((c,j)=>{const i=j+4;return `<button data-set="skin:${i}" aria-pressed="${A.skin==i}" aria-label="${c[1]}" style="background:${c[0]}"></button>`}).join('')}</div></div>`}
+  else if(k=='colours'){body=[['top','Outfit colour'],['hatc','Hat colour']].map(([key,l])=>`<div class="swrow"><span class="lbl">${l}</span><div class="dots">${CLOTH.map((c,i)=>`<button data-set="${key}:${i}" aria-pressed="${A[key]==i}" aria-label="${c[1]}" style="background:${c[0]}"></button>`).join('')}</div></div>`).join('')}
+  else{
+   const key=k;
+   body=`<div class="opts">${CAT[key].map(([id,n,l])=>{const open=isOpen(l);let art;
+     if(key=='eyes')art=bean({...A,hat:'none',eyes:id},{crop:'face',size:60});
+     else if(key=='mouth')art=bean({...A,hat:'none',mouth:id},{crop:'face',size:60});
+     else if(key=='cheeks')art=bean({...A,hat:'none',cheeks:id},{crop:'face',size:60});
+     else if(key=='hat')art=bean({...A,hat:id},{crop:'head',size:60});
+     else if(key=='outfit')art=bean({...A,outfit:id,prop:'none'},{crop:'torso',size:62});
+     else if(key=='pose'){const pz=bean({...A,prop:'none'},{pose:id,crop:'full',size:56});art=pz}
+     else if(key=='prop')art=bean({...A,prop:id},{crop:'full',size:56});
+     else art=`<span style="display:block;width:70px;border-radius:8px;overflow:hidden;margin:6px 0 4px;border:1.5px solid ${INK}">${stage('',id,339,272).replace('<svg ','<svg width="70" height="56" ')}</span>`;
+     return `<button class="opt${open?'':' locked'}" data-pick="${key}:${id}" ${open?'':'data-locked="'+lockText(l)+'"'} aria-pressed="${A[key]==id}">${art}<span>${n}</span>${open?'':`<span class="lockxp">${I(P.lock,10,2.4)}${lockText(l)}</span>`}</button>`}).join('')}</div>`;
+   if(key=='pose')body+=`<p class="small">Your pose plays once on Results after each practice.</p>`;
+  }
+  return `<button class="back" data-go="profile">${I(P.left,18)}Profile</button>
+   <div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Unlocked with XP and badges</span><div class="h1">Your avatar</div></div>
+   <div class="stagebox">${stage(inner,A.backdrop)}<span class="chip tl">${nameOf('backdrop',A.backdrop)}</span><button class="dice" data-act="random" aria-label="Randomize look"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="#fff" stroke="${INK}" stroke-width="2"/><g fill="${INK}"><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="15" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="9" cy="15" r="1.4"/></g></svg></button></div>
+   <div class="xpline"><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="meta"><span><b>420</b> / 450 XP</span><span>Next: <b>Hoodie</b> and <b>Party hat</b></span></div><div class="xpbar"><i style="width:93%"></i></div></div><span class="nextico">${bean({...A,outfit:'hoodie',prop:'none'},{crop:'torso',size:34})}</span></div>
+   <div class="seg" role="group" aria-label="Customize">${[['face','Face'],['style','Style'],['show','Show']].map(([v,l])=>`<button data-group="${v}" aria-pressed="${g==v}">${l}</button>`).join('')}</div>
+   <div class="sub">${GROUPS[g].map(([v,l])=>`<button data-tab="${v}" aria-pressed="${k==v}">${l}</button>`).join('')}</div>
+   ${body}
+   <button class="btn primary" data-go="profile">Done</button>`},
+};
+
+/* ================= designer notes ================= */
+const WHY={
+ home:['Home: the bean peeks over the challenge card','It sits on the daily challenge because that card is the one thing on Home asking you to act. Your bean is “handing you” today\'s task. It slides up once when you arrive and only blinks after that. It never covers the button or text: the card reserves space on the right for it.','Tapping the bean does nothing here on purpose. The Profile tab and the avatar screen are where you edit it.'],
+ practice:['Practice: no bean','The recording screen is the app\'s core job. Any character here, even a still one, pulls your eyes away from your talk. We dropped the live coach for the same reason.'],
+ results:['Results: your victory pose, once','The payoff moment. The bean hops and does the pose you equipped, beside the score ring and under the confetti, in about 1.3 s. Then it holds the pose. No looping, so it doesn\'t pull attention from your skill scores below.','Unlock cards show your bean, not a loose item, so you can picture the reward on yourself.'],
+ history:['History: only in the empty state','The list itself has no bean, because rows should be easy to scan. When a search finds nothing, a surprised bean makes the dead end friendlier. Try searching “keynote”.'],
+ progress:['Progress: no bean','Charts and data stay clean. A character next to a score trend can read as judging you.'],
+ achievements:['Achievements: next-reward preview only','The progress card shows your bean wearing the next item you\'ll unlock. It gives you something specific to work towards without adding decoration to the badge grid.'],
+ profile:['Profile: your bean as your picture','A head-and-shoulders crop in the round photo spot, with a pencil to show it can be edited. This is the main way into the avatar screen. The row underneath says what you\'re wearing.'],
+ avatar:['Avatar screen: the full stage','The only place the whole bean, the stage and the backdrop appear. It bobs gently, blinks, and squashes when you change something. Thumbnails zoom in on the part that changes: the face for Eyes, the head for Hats, the torso for Outfits. Dice randomizes from what you\'ve unlocked.','Ten categories sit in three groups (Face, Style, Show), so the row of buttons never scrolls sideways.'],
+};
+const MAP=[['y','home','Home','peeks over the daily challenge'],['y','tab','Tab bar','your head is the Profile icon (every screen)'],['y','profile','Profile','profile picture, opens the editor'],['y','avatar','Avatar screen','full body on the stage'],['y','results','Results','victory pose once, plus unlock cards'],['y','achievements','Achievements','next-reward preview'],['y','history','History','only when a search is empty'],['n','practice','Practice / recording','never'],['n','progress','Progress and feedback','never']];
+
+/* ================= render ================= */
+const TABS=[['home','Home',P.home],['history','History',P.history],['progress','Progress',P.chart],['achievements','Achievements',P.trophy],['profile','Profile',null]];
+const TAB_OF={home:'home',practice:'home',results:'home',history:'history',progress:'progress',achievements:'achievements',profile:'profile',avatar:'profile'};
+function render(keepScroll){
+  const sc=$('screen'),y=sc.scrollTop;
+  sc.innerHTML=screens[UI.screen]();
+  if(keepScroll)sc.scrollTop=y;
+  $('tabs').innerHTML=TABS.map(([k,l,ic])=>`<button data-go="${k}" ${TAB_OF[UI.screen]==k?'aria-current="page"':''}>${ic?I(ic,22,1.75):headCircle(24)}${l}</button>`).join('');
+  const w=WHY[UI.screen];$('why').innerHTML=`<h2>${w[0]}</h2>`+w.slice(1).map(p=>`<p>${p}</p>`).join('');
+  $('jump').innerHTML=[['home','Home'],['practice','Practice'],['results','Results'],['history','History'],['achievements','Achievements'],['profile','Profile'],['avatar','Avatar screen']].map(([k,l])=>`<button data-go="${k}" class="${UI.screen==k?'on':''}">${l}</button>`).join('')+(UI.screen=='results'?'<button data-act="replay">↻ Replay pose</button>':'');
+  $('map').innerHTML=MAP.map(([c,k,l,d])=>`<span class="${c}">${c=='y'?'Shows':'Never'}</span><span>${k=='tab'?`<b>${l}</b>`:`<button data-go="${k=='progress'?'progress':k}">${l}</button>`}: ${d}</span>`).join('');
+  UI.squash=false;
+  const q=$('q');if(q&&UI.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+}
+function go(s){UI.screen=s;UI.focusQ=false;$('screen').scrollTop=0;render()}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-go],[data-act],[data-set],[data-pick],[data-group],[data-tab]');if(!el)return;
+  if(el.dataset.tab&&el.dataset.go){const t=el.dataset.tab;UI.group=Object.keys(GROUPS).find(g=>GROUPS[g].some(x=>x[0]==t));UI.tab=t;go(el.dataset.go);return}
+  if(el.dataset.go)return go(el.dataset.go);
+  if(el.dataset.group){UI.group=el.dataset.group;UI.tab=GROUPS[UI.group][0][0];return render(true)}
+  if(el.dataset.tab){UI.tab=el.dataset.tab;return render(true)}
+  if(el.dataset.set){const[k,v]=el.dataset.set.split(':');A[k]=+v;UI.squash=true;return render(true)}
+  if(el.dataset.pick){if(el.dataset.locked)return toast('Locked: unlock with '+el.dataset.locked);const[k,v]=el.dataset.pick.split(':');A[k]=v;UI.squash=k!='backdrop'&&k!='pose';if(k=='pose')toast('Plays on Results after your next practice');return render(true)}
+  const a=el.dataset.act;
+  if(a=='finish')go('results');
+  if(a=='replay')render(true);
+  if(a=='clearQ'){UI.q='';render()}
+  if(a=='random'){const pick=k=>{const o=CAT[k].filter(x=>isOpen(x[2]));return o[Math.floor(Math.random()*o.length)][0]};
+    ['eyes','mouth','cheeks','hat','outfit'].forEach(k=>A[k]=pick(k));A.skin=Math.floor(Math.random()*SKIN.length);A.top=Math.floor(Math.random()*CLOTH.length);A.hatc=Math.floor(Math.random()*CLOTH.length);UI.squash=true;render(true)}
+});
+document.addEventListener('input',e=>{if(e.target.id=='q'){UI.q=e.target.value;UI.focusQ=true;render(true)}});
+const start=new URLSearchParams(location.search).get('screen');if(start&&screens[start])UI.screen=start;
+const st=new URLSearchParams(location.search).get('tab');if(st){UI.tab=st;UI.group=Object.keys(GROUPS).find(g=>GROUPS[g].some(x=>x[0]==st))}
+const sq=new URLSearchParams(location.search).get('q');if(sq)UI.q=sq;
+render();
+</script>
+</body>
+</html>
