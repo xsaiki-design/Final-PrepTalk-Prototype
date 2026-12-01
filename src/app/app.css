@@ -434,14 +434,14 @@ ul.wins .k svg{flex:none;margin-top:4px}
 .avreact .av{flex:none}
 .avreact .bubble{position:relative;margin:0;background:var(--surface);border:2px solid var(--ink);border-radius:16px;padding:10px 14px;color:var(--ink);font-weight:600;font-size:15px;line-height:1.4}
 .avreact .bubble::before{content:'';position:absolute;left:-9px;top:50%;width:14px;height:14px;background:var(--surface);border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-50%) rotate(45deg)}
-.avreact.cheer .av{animation:jump 700ms 400ms var(--out) 2 both;transform-origin:50% 100%}
-.avreact.cheer .arms{animation:wave 500ms 400ms ease-in-out 4 alternate;transform-origin:32px 50px}
-.avreact.happy .av{animation:nod 600ms 400ms ease-in-out 2}
-.avreact.calm .av{animation:nod 900ms 400ms ease-in-out 1}
+.avreact.cheer .av{animation:jump 700ms 300ms var(--out) 2 both;transform-origin:50% 100%}
+.avreact.cheer .arms,.avreact.wave .arms{animation:wave 450ms 300ms ease-in-out 4 alternate;transform-origin:47px 50px}
+.avreact.idle .av{animation:nod 900ms 300ms ease-in-out 1}
+.avreact .bubble{font-weight:500}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @keyframes jump{30%{transform:translateY(-14px) scale(1.04)}60%{transform:translateY(0) scale(.98,1.02)}}
 @keyframes wave{to{transform:rotate(6deg)}}
 @keyframes nod{50%{transform:rotate(-6deg)}}
-.wl .av{margin-right:2px}
 /* Group awards */
 .awards{display:grid;gap:10px}
 .award{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--surface);border:2px solid var(--pc);box-shadow:0 3px 0 var(--pc)}
