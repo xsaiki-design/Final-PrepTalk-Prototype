@@ -52,31 +52,31 @@ const T={
   parts:[['Delivery',78,'mic'],['Message clarity',72,'lines'],['Audience engagement',66,'people']],
   sugg:[['Eye contact','Look up at the room after each figure, then glance back at your notes.',true],['Fillers','Swap the “um” before each result for a one-second pause.'],['Structure','Signpost as you go: “first”, “second”, “finally” before each finding.']],
   detail:[
-   {items:[{t:'00:42',label:'Eye contact',text:'You looked at your notes while explaining a key finding. Try looking up after each figure.',replay:'00:42',noVideo:null},
+   {items:[{t:'00:15',good:1,label:'Strong opening',text:'You stated your research question in your first sentence. Listeners know what to listen for, so keep opening this way.',replay:'00:15'},{t:'00:42',label:'Eye contact',text:'You looked at your notes while explaining a key finding. Try looking up after each figure.',replay:'00:42',noVideo:null},
            {t:'01:10',label:'Filler words',text:'Several “um”s before a result. Try a brief pause instead.',replay:'01:10'}]},
-   {items:[{text:'Your main finding was clear. State why it is important before moving on to the next result.'}]},
-   {items:[{text:'Pause after presenting evidence, to give listeners a chance to absorb it.'}]}]},
+   {items:[{good:1,label:'Clear takeaway',text:'You repeated your main finding at the end. Saying the key point twice helps people remember it.'},{text:'Your main finding was clear. State why it is important before moving on to the next result.'}]},
+   {items:[{t:'02:30',good:1,label:'Question to the room',text:'You asked the audience a question before your second result. Questions like this keep people listening.',replay:'02:30'},{text:'Pause after presenting evidence, to give listeners a chance to absorb it.'}]}]},
  pitch:{name:'Project pitch',short:'Pitch',tone:'rose',icon:'horn',blurb:'Persuade people to back an idea, a product or a plan.',len:5,tip:'Pause before your key takeaway.',score:81,
   parts:[['Delivery',84,'mic'],['Persuasiveness',82,'target'],['Timing and pacing',78,'clock']],
   sugg:[['Pause','Leave a full two-second pause right before the ask.'],['Eye contact','Hold your gaze on the camera for the whole ask.',true],['Voice','Keep your volume steady through the main benefit, and raise it on purpose only.']],
   detail:[
-   {meta:'156 WPM (aim for 130–150 WPM) · volume range 8 dB',items:[{t:'00:35',text:'Voice volume rose by 8 dB during the main benefit. Keep measured variation.',replay:'00:35'}]},
-   {meta:'Camera-facing gaze: 71% · notes/slides: 29%',metaNoVideo:'Pre-ask pause: 0.4 sec (aim for about 2 sec)',items:[{label:'The ask',text:'Camera gaze 62%; pre-ask pause 0.4 sec. Look toward the audience while making the ask, and leave a longer pause before it.',replay:'03:28',noVideo:'Pre-ask pause 0.4 sec. Leave a longer pause before the ask, and keep your voice level while you make it.'}]},
-   {meta:'{actual} actual vs {target} target · problem {p1} · solution {p2} · ask {p3}',items:[{text:'Compare section times with your planned allocation.'}]}]},
+   {meta:'156 WPM (aim for 130–150 WPM) · volume range 8 dB',items:[{t:'00:08',good:1,label:'Confident start',text:'Steady pace and volume in your first 30 seconds. A calm start makes people trust you, so keep it.',replay:'00:08'},{t:'00:35',text:'Voice volume rose by 8 dB during the main benefit. Keep measured variation.',replay:'00:35'}]},
+   {meta:'Camera-facing gaze: 71% · notes/slides: 29%',metaNoVideo:'Pre-ask pause: 0.4 sec (aim for about 2 sec)',items:[{t:'01:40',good:1,label:'Concrete benefit',text:'You backed your main benefit with a number. Specific figures persuade more than general claims.',replay:'01:40'},{label:'The ask',text:'Camera gaze 62%; pre-ask pause 0.4 sec. Look toward the audience while making the ask, and leave a longer pause before it.',replay:'03:28',noVideo:'Pre-ask pause 0.4 sec. Leave a longer pause before the ask, and keep your voice level while you make it.'}]},
+   {meta:'{actual} actual vs {target} target · problem {p1} · solution {p2} · ask {p3}',items:[{good:1,label:'Balanced sections',text:'Your problem section took about a fifth of the talk. That leaves plenty of room for your solution.'},{text:'Compare section times with your planned allocation.'}]}]},
  demo:{name:'Project demonstration',short:'Demo',tone:'lav',icon:'screen',blurb:'Walk people through how something works, step by step.',len:5,tip:'Narrate each action as you do it.',score:71,
   parts:[['Delivery',72,'mic'],['Demo narration and orientation',72,'bubble'],['Step pacing',68,'steps',true]],
   sugg:[['Pace','Slow to about 120 words a minute while you click through the demo.'],['Narration','Say what you are about to do before each action, so no silence runs long.'],['Structure','Group the demo into three steps and name each one as you start it.']],
   detail:[
-   {meta:'175 WPM (aim for 110–120 WPM) · 5 fillers/min',items:[{t:'00:35',text:'Rate reached 190 WPM during the feature walkthrough, until 00:50. Slow your narration when demonstrating actions.',replay:'00:35'}]},
-   {meta:'Actions narrated 50% of demo time.',metaNoVideo:'Longest silence: 12 seconds',items:[{t:'02:10',text:'Demo action ran silently for 12 seconds. Narrate longer actions while they run.',replay:'02:10',noVideo:'You went silent for 12 seconds. Keep narrating while longer actions run.'}]},
-   {meta:'8.4 seconds average per step · range 2–21 seconds',items:[{text:'Step 4 stayed on the screen for 21 seconds.',replay:'Step 4'}]}]},
+   {meta:'175 WPM (aim for 110–120 WPM) · 5 fillers/min',items:[{t:'00:05',good:1,label:'Clear goal',text:'You said what the demo would show before you started. People follow steps better when they know the goal.',replay:'00:05'},{t:'00:35',text:'Rate reached 190 WPM during the feature walkthrough, until 00:50. Slow your narration when demonstrating actions.',replay:'00:35'}]},
+   {meta:'Actions narrated 50% of demo time.',metaNoVideo:'Longest silence: 12 seconds',items:[{t:'01:00',good:1,label:'Signposting',text:'You named each step as you started it (“first, sign-up”). Keep doing this: it helps people keep their place.',replay:'01:00'},{t:'02:10',text:'Demo action ran silently for 12 seconds. Narrate longer actions while they run.',replay:'02:10',noVideo:'You went silent for 12 seconds. Keep narrating while longer actions run.'}]},
+   {meta:'8.4 seconds average per step · range 2–21 seconds',items:[{good:1,label:'Steady steps',text:'Steps 1 to 3 each took under 8 seconds on screen. That pace is easy to follow.'},{text:'Step 4 stayed on the screen for 21 seconds.',replay:'Step 4'}]}]},
  prompt:{name:'Quick practice',short:'Quick practice',tone:'ochre',icon:'spark',blurb:'No talk ready? Get a fun topic and just start talking.',len:2,tip:'Talk for a minute or two. Shuffle for a new topic.',score:74,
   parts:[['Delivery',76,'mic'],['Flow',72,'bubble'],['Timing and pacing',70,'clock']],
   sugg:[['Fillers','Swap “um” for a short pause while you think of your next point.'],['Opening','Start with one sentence that says what you will talk about.'],['Pace','Slow down a little each time you start a new idea.']],
   detail:[
-   {meta:'148 WPM (aim for 130–160 WPM) · 4 fillers/min',items:[{t:'00:20',text:'Three “um”s in a row while you looked for your next point. A short pause sounds more confident.',replay:'00:20'}]},
-   {meta:'Longest pause: 3 seconds',items:[{text:'You kept going without long stops. Linking words like “another reason is” helped.'}]},
-   {meta:'{actual} actual vs {target} target',items:[{text:'You finished close to your planned length.'}]}]}
+   {meta:'148 WPM (aim for 130–160 WPM) · 4 fillers/min',items:[{t:'00:05',good:1,label:'Quick start',text:'You started talking within 3 seconds of seeing the topic. Jumping in like this builds confidence fast.',replay:'00:05'},{t:'00:20',text:'Three “um”s in a row while you looked for your next point. A short pause sounds more confident.',replay:'00:20'}]},
+   {meta:'Longest pause: 3 seconds',items:[{good:1,label:'Smooth links',text:'You kept going without long stops. Linking words like “another reason is” carried you from one point to the next.'}]},
+   {meta:'{actual} actual vs {target} target',items:[{good:1,label:'On time',text:'You finished close to your planned length. Ending on time keeps your audience on your side.'}]}]}
 };
 // Q&A practice: questions asked after the talk, by kind of talk (sample content).
 const QA={research:['How did you choose who took part in your study?','What would you do differently if you ran it again?','How do your findings compare with earlier work?'],
@@ -216,8 +216,8 @@ const partsOf=s=>{const t=T[s.type],d=s.score-t.score;return [...t.parts.map(([n
   ...(s.qa?[['Q&A',cl(s.score-4),'bubble','qa']]:[])]};
 // Notes for the group and Q&A skills; the talk's own skills keep theirs in T.
 const detOf=(s,i)=>typeof i=='number'?T[s.type].detail[i]:{
-  qa:{meta:`${QA[s.type].length} questions · average answer 41 sec`,items:QA[s.type].map((q,j)=>({t:`Q${j+1}`,label:`“${q}”`,text:QA_NOTES[j%3],who:s.group>1?j%s.group:null}))},
-  coh:{meta:`${s.group-1} handoff${s.group>2?'s':''} · longest gap 4 sec`,items:[{t:'02:10',text:`The handoff from ${pname(0)} to ${pname(1)} had a 4-second silence. Name the next speaker and their part as you hand over.`},{text:'Everyone used the same words for the main idea, so the talk felt like one story.'}]},
+  qa:{meta:`${QA[s.type].length} questions · average answer 41 sec`,items:QA[s.type].map((q,j)=>({t:`Q${j+1}`,label:`“${q}”`,text:QA_NOTES[j%3],good:j%3!=1,who:s.group>1?j%s.group:null}))},
+  coh:{meta:`${s.group-1} handoff${s.group>2?'s':''} · longest gap 4 sec`,items:[{t:'02:10',text:`The handoff from ${pname(0)} to ${pname(1)} had a 4-second silence. Name the next speaker and their part as you hand over.`},{good:1,label:'One story',text:'Everyone used the same words for the main idea, so the talk felt like one story.'}]},
   bal:{meta:SHARE[s.group].map((v,j)=>`${pname(j)} ${v}%`).join(' · '),items:[{text:s.group==2?'A fairly even split. Keep it that way.':`${pname(0)} spoke for ${SHARE[s.group][0]}% of the talk. Aim for a more even split, or give one section to someone else.`}]}}[i];
 const modeLabel=s=>(s.group>1?` · Group of ${s.group}`:'')+(s.qa?' · Q&A':'');
 const pscore=(s,k)=>cl(s.score+POFF[k]);
@@ -238,6 +238,9 @@ const presRows=(s,notes)=>`<div class="pres">${SHARE[s.group].map((v,k)=>`<div c
 const fb=(s,text,noVideo)=>s.video||noVideo===undefined?text:noVideo;
 const recLabel=s=>s.video?'Audio + video':'Audio only';
 const audioNote=s=>s.video?'':`<p class="proto-note" role="note"><b>Audio only:</b> feedback that needs video, like eye contact and gaze, isn't included for this practice.</p>`;
+// High points: the 'went well' notes from each skill, for the results page.
+const winsOf=s=>partsOf(s).filter(p=>p[3]!='qa').flatMap(([n,v,ic,i])=>detOf(s,i).items.filter(it=>it.good&&it.label&&fb(s,it.text,it.noVideo)).map(it=>[it.label,fb(s,it.text,it.noVideo)]));
+const winList=s=>`<ul class="sugg wins">${winsOf(s).slice(0,3).map(([k,v])=>`<li><span class="k">${I(P.check,14)}${k}</span><span>${v}</span></li>`).join('')}</ul>`;
 const suggList=(t,s)=>`<ul class="sugg">${t.sugg.filter(x=>s.video||!x[2]).map(([k,v])=>`<li><span class="k">${k}</span><span>${v}</span></li>`).join('')}</ul>`;
 const titleRow=s=>S.renaming?`<div class="rename"><input class="text-in" id="renameIn" aria-label="Session name" value="${esc(s.name)}" maxlength="40"><button class="btn primary" data-act="saveRename">Save</button></div>`
   :`<div class="titlerow"><h1>${esc(s.name)}</h1><button class="link" data-act="rename">Rename</button></div>`;
@@ -288,7 +291,7 @@ const screens={
   (s.group>1?`<section class="sec"><h2 class="eyebrow">Who spoke when</h2>${speakBar(s.group)}<div class="rowb small"><span>0:00</span><span>${timing('{actual}',s.len)}</span></div>${presRows(s,true)}</section>`:'')+`<p class="small hint">${I(P.info,15)} Tap the info icon next to a skill to see how it's scored.</p>`+
   parts.map(([n,v,ic,i])=>{const d=detOf(s,i),meta=fb(s,d.meta,d.metaNoVideo),items=d.items.map(it=>({...it,text:fb(s,it.text,it.noVideo)})).filter(it=>it.text);return `<section class="sec" id="sec-${i}"><div class="rows">${nrow({tone:t.tone,icon:ic,title:`${n}<button class="info" data-act="howScore" data-skill="${n}" data-testid="how-we-score" aria-label="How we score ${n}">${I(P.info,18)}</button>`,extra:line(v),right:score(v)})}</div>
    ${meta?`<p class="small meta">${timing(meta,s.len)}</p>`:''}
-   <div class="notes">${items.map(it=>`<div class="note">${it.t?`<span class="tc">${it.t}</span>`:''}<p>${it.label?`<b>${it.label}${/[?”]$/.test(it.label)?'':'.'}</b> `:''}${it.who!=null?ptag(it.who)+' ':''}${it.text}</p>${it.replay?`<button class="replay" data-act="replay" data-at="${it.replay}" data-testid="replay-${it.replay.replace(/\W+/g,'')}">${I(P.play,14)}Replay my recording</button>`:''}</div>`).join('')}</div></section>`}).join('')+
+   <div class="notes">${items.map(it=>`<div class="note${it.good?' good':''}">${it.good?`<span class="wl">${I(P.check,14)}Went well</span>`:''}${it.t?`<span class="tc">${it.t}</span>`:''}<p>${it.label?`<b>${it.label}${/[?”]$/.test(it.label)?'':'.'}</b> `:''}${it.who!=null?ptag(it.who)+' ':''}${it.text}</p>${it.replay?`<button class="replay" data-act="replay" data-at="${it.replay}" data-testid="replay-${it.replay.replace(/\W+/g,'')}">${I(P.play,14)}Replay my recording</button>`:''}</div>`).join('')}</div></section>`}).join('')+
   `<section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t,s)}</section>
   <button class="btn primary" data-act="again">Practise this talk again</button>`;
  },
@@ -330,6 +333,7 @@ const screens={
     <p class="small" style="padding-bottom:10px">${s.group>1?'group grade out of 100, for the whole talk':'out of 100, across all skill areas'}</p></div>${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
   ${s.group>1?`<section class="sec"><h2 class="eyebrow">Each presenter</h2>${speakBar(s.group)}${presRows(s)}</section>`:''}
   <section class="sec"><h2 class="eyebrow">Score by skill${s.group>1?' (whole group)':''}</h2><div class="rows">${partsOf(s).map(([n,v,ic,i])=>nrow({tone:t.tone,icon:ic,title:n,extra:line(v),right:score(v),attr:`data-act="review" data-sec="${i}"`})).join('')}</div></section>
+  <section class="sec" data-testid="went-well"><h2 class="eyebrow">What went well</h2>${winList(s)}</section>
   <section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t,s)}</section>
   <div class="stack"><button class="btn primary" data-act="review" data-testid="review-feedback">Review feedback</button><button class="btn" data-go="home">Done</button></div>`;
  },
