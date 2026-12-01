@@ -45,6 +45,8 @@ export async function init() {
     const p = piv[PARENT[n]], g = piv[n]; p.add(g);
     g.position.copy(pos[n]).sub(pos[PARENT[n]] || new THREE.Vector3());
   });
+  JOINTS.forEach(n => { piv[n].userData.rest = piv[n].position.toArray(); });
+  ['thighL', 'thighR'].forEach(n => { piv[n].rotation.order = 'YXZ'; });
   root.updateMatrixWorld(true);
   const meshes = []; src.traverse(o => { if (o.isMesh) meshes.push(o); });
   meshes.forEach(m => { const bone = m.parent && JOINTS.includes(m.parent.name) ? m.parent.name : 'spine'; piv[bone].attach(m); m.castShadow = m.receiveShadow = true; });
@@ -130,6 +132,7 @@ function build(cfg, faceTex) {
   const topC = santa ? '#C8312E' : robe ? '#4B3A8C' : cfg.topColor;
   const skin = mat(cfg.head, { rough: .66, sheen: .2, clear: .05, clearRough: .85, kind: 'skin', name: 'skin' });
   const shirt = mat(topC, { rough: .85, sheen: .15, name: 'shirt' });
+  if (!shirt.userData.lit) { shirt.emissive = new THREE.Color(topC); shirt.emissiveIntensity = .07; shirt.userData.lit = true; }   // lift light fabrics to the reference's bright cream
   const trousers = mat(santa ? '#C8312E' : cfg.bottomColor, { rough: .85, sheen: .15, name: 'trousers' });
   const upper = santa ? BLACK() : mat('#F5F5F2', { rough: .5, sheen: .15, kind: 'plain', name: 'shoeUpper' });
   const sole = santa ? mat('#3A3A3F', { rough: .7, kind: 'plain' }) : mat('#E9E6DF', { rough: .6, kind: 'plain', name: 'shoeSole' });
@@ -137,7 +140,8 @@ function build(cfg, faceTex) {
     if (!o.isMesh) return;
     const n = o.material.name;
     if (o.name === 'face') { o.material = new THREE.MeshStandardMaterial({ map: faceTex, transparent: true, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }); o.castShadow = false; return; }
-    o.material = n === 'skin' ? skin : n === 'shirt' ? shirt : n === 'trousers' ? trousers : n === 'shoeUpper' ? upper : n === 'shoeSole' ? sole : o.material;
+    o.material = n === 'skin' ? skin : n === 'shirt' ? shirt : n === 'trousers' ? trousers : n === 'shoeUpper' ? upper : n === 'shoeSole' ? sole
+      : n === 'shoeTread' ? (santa ? BLACK() : mat('#D6D0C4', { rough: .7, kind: 'plain', name: 'shoeTread' })) : o.material;
   });
   const headMesh = byName.headShape;
   // a point on the head surface, seen from the front (root space, rest pose)
@@ -154,19 +158,19 @@ function build(cfg, faceTex) {
   const longSleeve = cfg.outfit !== 'tee';
   ['L', 'R'].forEach(s => {
     const sg = s === 'L' ? 1 : -1;
-    if (longSleeve) {
-      byName['arm' + s].material = shirt;
-      const cuff = M(new THREE.TorusGeometry(.078, santa ? .03 : .016, 10, 24), santa ? FUR() : mat(shadeHex(topC, -.06)), [sg * .19, -.2, 0]);
-      cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(sg * .12, -.18, 0).normalize()); P['shoulder' + s].add(cuff);
+    byName['sleeveLong' + s].visible = longSleeve && !robe; byName['sleeve' + s].visible = !longSleeve;
+    if (santa) {   // white fur cuff at the wrist
+      const cuff = M(new THREE.TorusGeometry(.1, .032, 10, 24), FUR(), [sg * .28, -.18, -.006]);
+      cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(sg * .2, -.135, 0).normalize()); P['shoulder' + s].add(cuff);
     }
     if (santa) { P['shin' + s].add(M(new THREE.TorusGeometry(.17, .045, 10, 28), FUR(), [0, .1, 0], [Math.PI / 2, 0, 0], [1, .92, 1])); byName['tongue' + s].visible = false; ['lace0', 'lace1'].forEach(l => { if (byName[l + s]) byName[l + s].visible = false; }); }
     if (robe) {
-      ['trouserThigh', 'trouserShin', 'cuff'].forEach(k => { if (byName[k + s]) byName[k + s].visible = false; });
+      byName['trouserLeg' + s].visible = false;
       const sl = new THREE.Group(); const sh = P['shoulder' + s]; sh.add(sl);
       const d = new THREE.Vector3(sg * .22, -.2, 0), len = d.length(); sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize());
       sl.add(M(new THREE.CylinderGeometry(.11, .2, len + .06, 28, 1, true), shirt, [0, -(len + .06) / 2 + .03, 0]));
       sl.add(M(new THREE.TorusGeometry(.2, .018, 10, 32), GOLD(), [0, -len - .0, 0], [Math.PI / 2, 0, 0]));
-      byName['sleeve' + s].visible = false;
+      byName['sleeve' + s].visible = byName['sleeveLong' + s].visible = false;
     }
   });
   if (cfg.outfit === 'hoodie') {
@@ -292,17 +296,27 @@ function dispose(o) { o.traverse(n => { if (n.geometry && !n.geometry.userData.s
 // For the character's left side (+x) a positive z lifts the arm outward; for the right side negative z does.
 export const POSES = {
   idle: { face: 'neutral' },
-  cheer: { face: 'happy', shoulderL: [.55, 0, 1.38], shoulderR: [.55, 0, -1.38], handL: [0, 0, .55], handR: [0, 0, -.55], head: [-.05, 0, 0], marks: 'cheer' },
-  wave: { face: 'neutral', shoulderR: [.5, 0, -1.3], handR: [0, 0, -.55], shoulderL: [0, 0, .05], head: [0, 0, .1], root: [0, -.15, 0], marks: 'wave' },
-  sit: { face: 'neutral', rootY: -.33, thighL: [-1.45, .35, .1], thighR: [-1.45, -.35, -.1], footL: [.15, 0, 0], footR: [.15, 0, 0],
-    shoulderL: [-.85, 0, -.12], shoulderR: [-.85, 0, .12], spine: [.06, 0, 0], head: [.04, 0, 0] },
-  step: { face: 'wink', thighL: [-.8, 0, .25], shinL: [.5, 0, 0], footL: [.2, 0, 0], shoulderL: [.45, 0, 1.12], handL: [0, 0, .55], shoulderR: [.3, 0, -.25],
-    spine: [0, 0, -.05], head: [0, 0, -.18], root: [0, -.3, -.04], marks: 'step' },
+  cheer: { face: 'happy', shoulderL: [.35, 0, 1.62], shoulderR: [.35, 0, -1.62], head: [-.05, 0, 0], marks: 'cheer',
+    lift: { shoulderL: [.05, .07, .03, 1.22], shoulderR: [-.05, .07, .03, 1.22] } },
+  wave: { face: 'neutral', shoulderR: [.4, 0, -1.75], shoulderL: [0, 0, .05], head: [0, 0, .1], root: [0, -.15, 0], marks: 'wave',
+    lift: { shoulderR: [-.05, .08, .03, 1.22] } },
+  sit: { face: 'neutral', rootY: -.36, thighL: [-1.42, .62, 0], thighR: [-1.42, -.62, 0], footL: [.1, 0, 0], footR: [.1, 0, 0],
+    shoulderL: [-1.15, 0, -.55], shoulderR: [-1.15, 0, .55], spine: [.08, 0, 0], head: [.05, 0, 0] },
+  step: { face: 'wink', thighL: [-.75, .75, 0], footL: [.15, 0, 0], shoulderL: [.3, 0, 1.45], shoulderR: [.35, 0, -.3],
+    spine: [0, 0, -.05], head: [0, 0, -.18], root: [0, -.35, -.04], marks: 'step', lift: { shoulderL: [.05, .07, .03, 1.18] } },
 };
+// lift: [dx, dy, dz, stretch] per joint, blended in by k (0..1)
+function applyLift(av, lift, k) {
+  ['shoulderL', 'shoulderR'].forEach(j => {
+    const r = av.P[j].userData.rest, l = (lift && lift[j]) || [0, 0, 0, 1];
+    av.P[j].position.set(r[0] + l[0] * k, r[1] + l[1] * k, r[2] + l[2] * k); av.P[j].scale.setScalar(1 + (l[3] - 1) * k);
+  });
+}
 function applyPose(av, name, k = 1) {
   const p = POSES[name] || POSES.idle;
   JOINTS.forEach(j => { if (j === 'root') return; const r = p[j] || [0, 0, 0]; av.P[j].rotation.set(r[0] * k, r[1] * k, r[2] * k); });
   const r = p.root || [0, 0, 0]; av.P.root.rotation.set(r[0] * k, r[1] * k, r[2] * k); av.P.root.position.y = (p.rootY || 0) * k;
+  applyLift(av, p.lift, k);
 }
 
 /* ================================================================ motion marks */
@@ -517,7 +531,10 @@ function loop(ts = 0) {
     for (let i = 0; i < 3; i++) { if (reduce) { c[i] = tg[i]; continue; } v[i] += (tg[i] - c[i]) * 180 * dt; v[i] *= Math.exp(-16 * dt); c[i] += v[i] * dt; }
     if (j === 'rootY') return; const o = av.P[j]; o.rotation.set(c[0], c[1], c[2]);
   });
-  if (st.pose === 'wave' && !reduce) av.P.handR.rotation.z = (st.cur.handR?.[2] || 0) + .3 * Math.sin(t * 12);
+  if (p.lift) st.liftPose = p.lift;
+  st.liftK = reduce ? (p.lift ? 1 : 0) : (st.liftK || 0) + ((p.lift ? 1 : 0) - (st.liftK || 0)) * Math.min(1, dt * 10);
+  applyLift(av, st.liftPose, st.liftK);
+  if (st.pose === 'wave' && !reduce) av.P.shoulderR.rotation.z = (st.cur.shoulderR?.[2] || 0) + .14 * Math.sin(t * 11);
   // breathing (spine), head lagging slightly; hop with squash and stretch
   const br = reduce ? 0 : Math.sin(t * 2.1);
   av.P.spine.scale.y = 1 + .015 * (br * .5 + .5); av.P.head.position.y = av.P.head.userData.y0 ?? (av.P.head.userData.y0 = av.P.head.position.y);

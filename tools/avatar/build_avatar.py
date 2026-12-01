@@ -96,13 +96,17 @@ def superellipsoid(name, a, b_top, b_bot, c, n_top, n_bot=None, seg=48, rings=36
     return mesh_obj(name, bm, mat, subsurf)
 
 
-def revolve(name, profile, seg=48, sy=1.0, mat=None, subsurf=1, cap_top=True, cap_bot=True, center=(0, 0, 0)):
-    """Lathe a (radius, z) profile around Z. sy squashes depth (y)."""
+def revolve(name, profile, seg=48, sy=1.0, mat=None, subsurf=1, cap_top=True, cap_bot=True, center=(0, 0, 0), deform=None):
+    """Lathe a (radius, z) profile around Z. sy squashes depth (y). deform(t, z) scales the radius
+    at angle t (front of the body is t = 3*pi/2) and height z, for creases and folds."""
     bm = bmesh.new()
     rings = []
     for r, z in profile:
-        ring = [bm.verts.new((center[0] + r * math.cos(t), center[1] + r * math.sin(t) * sy, center[2] + z))
-                for t in (2 * math.pi * i / seg for i in range(seg))]
+        ring = []
+        for i in range(seg):
+            t = 2 * math.pi * i / seg
+            rr = r * (deform(t, z) if deform else 1)
+            ring.append(bm.verts.new((center[0] + rr * math.cos(t), center[1] + rr * math.sin(t) * sy, center[2] + z)))
         rings.append(ring)
     for r0, r1 in zip(rings, rings[1:]):
         for i in range(seg):
@@ -163,6 +167,44 @@ def displace(obj, strength, size=.25, seed=1):
     m.mid_level = .5
 
 
+def blobs(name, elems, mat, res=.012, decimate=None, smooth=4):
+    """One seamless soft shape from overlapping ellipsoids (Blender metaballs), converted to a mesh.
+    elems: (centre, half sizes (x, y, z), optional rotation Matrix). Half sizes are the visible surface."""
+    mb = bpy.data.metaballs.new(name + '_mb')
+    mb.resolution = mb.render_resolution = res
+    mb.threshold = .6
+    tmp = link(bpy.data.objects.new(name + '_mb', mb))
+    for e in elems:
+        co, half = e[0], e[1]
+        R = max(half) / .575                    # a metaball's surface sits at about 0.575 x its radius
+        el = mb.elements.new(type='ELLIPSOID')
+        el.co, el.radius, el.stiffness = co, R, 2.0
+        el.size_x, el.size_y, el.size_z = (h / max(half) for h in half)
+        if len(e) > 2:
+            el.rotation = e[2].to_quaternion()
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    me.name = name
+    bpy.data.objects.remove(tmp)
+    obj = link(bpy.data.objects.new(name, me))
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(mat)
+    if decimate:
+        d = obj.modifiers.new('decimate', 'DECIMATE')
+        d.ratio = decimate
+    if smooth:
+        sm = obj.modifiers.new('smooth', 'SMOOTH')
+        sm.factor, sm.iterations = .5, smooth
+    return obj
+
+
+def chain(p0, p1, r0, r1, n=4, flat=1.0):
+    """Ellipsoid blobs along a segment, radius r0 -> r1: a smooth tapered tube."""
+    p0, p1 = Vector(p0), Vector(p1)
+    return [(tuple(p0.lerp(p1, i / (n - 1))), (r, r * flat, r)) for i, r in ((i, r0 + (r1 - r0) * i / (n - 1)) for i in range(n))]
+
+
 # ---------------------------------------------------------------- materials
 def material(name, hexcol, rough, sheen=0.0, coat=0.0, coat_rough=.5):
     m = bpy.data.materials.new(name)
@@ -192,6 +234,7 @@ def build():
         'trousers': material('trousers', '#1F2B4A', .85),
         'shoeUpper': material('shoeUpper', '#F5F5F2', .5, sheen=.1),
         'shoeSole': material('shoeSole', '#E9E6DF', .6),
+        'shoeTread': material('shoeTread', '#D6D0C4', .7),
         'face': material('face', '#FFFFFF', .55),
     }
     parts = {}  # name -> (object, bone)
@@ -202,7 +245,7 @@ def build():
 
     # --- head: a soft bun, widest just below the middle, domed top, flatter bottom
     head = superellipsoid('headShape', HEAD_W, HEAD_TOP, HEAD_BOT, HEAD_D, HEAD_N_TOP, HEAD_N_BOT,
-                          seg=36, rings=30, mat=M['skin'], center=(0, 0, HEAD_ZC), flatten_bottom=.05)
+                          seg=34, rings=26, mat=M['skin'], center=(0, 0, HEAD_ZC), flatten_bottom=.05)
     add(head, 'head')
     apply_mods(head)
     # --- face decal: a copy of the front of the head, nudged out, with UVs projected from the front
@@ -232,40 +275,46 @@ def build():
     add(revolve('neck', [(.13, .93), (.135, 1.0), (.12, 1.04)], seg=32, mat=M['skin'], subsurf=1), 'spine')
 
     # --- t-shirt: rounded body, gently flared hem, crew-neck rim
-    shirt = revolve('shirt', [(.30, .545), (.445, .545), (.452, .565), (.43, .615), (.415, .70), (.405, .78),
-                              (.385, .83), (.35, .875), (.30, .915), (.23, .955), (.16, .982), (.10, .995)],
-                    seg=40, sy=.64, mat=M['shirt'], subsurf=1, cap_top=True, cap_bot=True)
-    displace(shirt, .012, size=.18)
+    shirt = revolve('shirt', [(.30, .545), (.445, .545), (.452, .565), (.43, .615), (.415, .70), (.408, .78),
+                              (.40, .83), (.375, .875), (.33, .918), (.27, .948), (.2, .972), (.13, .99), (.09, .996)],
+                    seg=40, sy=.64, mat=M['shirt'], subsurf=1, cap_top=True, cap_bot=True,
+                    deform=lambda t, z: 1 - .022 * math.exp(-((z - .66) / .03) ** 2) * abs(math.cos(t))      # waist fold at the sides
+                                          - .03 * math.exp(-((z - .80) / .035) ** 2) * max(0, abs(math.cos(t)) - .55))  # armpit folds
+    displace(shirt, .016, size=.14)
     add(shirt, 'spine')
     add(torus('collar', .145, .028, (0, 0, .985), scale=(1, .78, 1), mat=M['shirt'], seg=40, rseg=10, subsurf=0), 'spine')
 
-    # --- arms: short flared sleeve, red arm, mitten hand (palm + thumb lobe)
+    # --- arms: one seamless arm + mitten (the thumb melts into the palm, no wrist joint),
+    #     soft rounded sleeves, and a hidden long sleeve that long-sleeve outfits switch on
     for s, side in ((1, 'L'), (-1, 'R')):
-        sh = (s * .25, 0, .86)
-        elbow = (s * .43, 0, .685)
-        sleeve = tube_between(f'sleeve.{side}', sh, elbow, [(.11, 0), (.145, .3), (.162, .72), (.168, .9), (.15, 1.0)],
-                              seg=24, mat=M['shirt'], subsurf=1, caps=(True, True))
-        add(sleeve, f'shoulder.{side}')
-        add(tube_between(f'arm.{side}', (s * .38, 0, .75), (s * .54, 0, .64), [(.088, 0), (.088, .5), (.084, 1.0)],
-                         seg=16, mat=M['skin'], subsurf=1), f'shoulder.{side}')
-        hand_c = (s * .575, -.01, .595)
-        add(superellipsoid(f'palm.{side}', .118, .13, .12, .1, 2.6, seg=18, rings=14, mat=M['skin'],
-                           center=hand_c), f'hand.{side}')
-        th = superellipsoid(f'thumb.{side}', .055, .075, .07, .052, 2.2, seg=14, rings=10, mat=M['skin'])
-        th.data.transform(Matrix.Rotation(s * -.5, 4, 'Y'))
-        th.data.transform(Matrix.Translation(Vector((hand_c[0] - s * .095, hand_c[1] - .055, hand_c[2] + .025))))
-        add(th, f'hand.{side}')
+        hand_c = (s * .615, -.012, .605)
+        arm = chain((s * .38, 0, .76), (s * .56, -.005, .665), .086, .092, n=5) + [
+            (hand_c, (.118, .1, .13)),                                                        # mitten palm
+            ((s * .585, -.01, .675), (.098, .088, .07)),                                     # soft wrist blend
+            ((hand_c[0] - s * .1, hand_c[1] - .07, hand_c[2] + .03), (.058, .054, .076),     # thumb lobe
+             Matrix.Rotation(s * .45, 3, 'Y') @ Matrix.Rotation(-.35, 3, 'X')),
+        ]
+        add(blobs(f'arm.{side}', arm, M['skin'], decimate=.33), f'shoulder.{side}')
+        # short sleeve: a soft tube that starts inside the body and ends in a gently rolled hem
+        # the sleeve's top edge continues the shoulder slope; it starts thin inside the body and is
+        # flattened front-to-back to the shirt's depth, so it reads as part of the shirt, not a separate oval
+        sl = tube_between(f'sleeve.{side}', (s * .2, 0, .815), (s * .46, 0, .69),
+                          [(.06, 0), (.1, .15), (.128, .32), (.142, .55), (.15, .82), (.148, .93), (.137, 1.0), (.122, .985)],
+                          seg=24, mat=M['shirt'], subsurf=1, caps=(True, True))
+        sl.data.transform(Matrix.Diagonal(Vector((1, .8, 1, 1))))
+        add(sl, f'shoulder.{side}')
+        add(blobs(f'sleeveLong.{side}', chain((s * .24, 0, .83), (s * .43, -.004, .72), .11, .148, n=3, flat=.8)
+                  + chain((s * .4, -.003, .76), (s * .56, -.006, .675), .108, .104, n=4), M['shirt'], decimate=.2), f'shoulder.{side}')
 
-    # --- trousers: hip block, two slightly flared legs split at the knee, turned-up cuffs
+    # --- trousers: hip block, one smooth slightly flared tube per leg with a soft turned-up hem and a front crease
     add(revolve('trouserHips', [(.30, .40), (.385, .41), (.395, .47), (.39, .56), (.30, .57)], seg=32, sy=.62,
                 mat=M['trousers'], subsurf=1), 'hips')
     for s, side in ((1, 'L'), (-1, 'R')):
         x = s * .168
-        add(revolve(f'trouserThigh.{side}', [(.165, .27), (.166, .30), (.162, .40), (.155, .47)], seg=28, sy=.92,
-                    mat=M['trousers'], subsurf=1, center=(x, 0, 0)), f'thigh.{side}')
-        add(revolve(f'trouserShin.{side}', [(.165, .185), (.172, .20), (.168, .26), (.165, .3), (.15, .31)], seg=28, sy=.92,
-                    mat=M['trousers'], subsurf=1, center=(x, 0, 0)), f'shin.{side}')
-        add(torus(f'cuff.{side}', .167, .02, (x, 0, .2), scale=(1, .92, 1), mat=M['trousers'], seg=36, rseg=8, subsurf=0), f'shin.{side}')
+        crease = lambda t, z: 1 + .035 * math.exp(-((t - 1.5 * math.pi) / .13) ** 2) * (z > .245)
+        add(revolve(f'trouserLeg.{side}', [(.15, .18), (.172, .185), (.18, .205), (.178, .23), (.17, .245), (.168, .3),
+                                           (.163, .38), (.157, .46), (.15, .49)], seg=32, sy=.92,
+                    mat=M['trousers'], subsurf=1, center=(x, 0, 0), deform=crease), f'thigh.{side}')
         # sneakers: rounded white upper on a thicker off-white sole, tongue and lace hints
         fx = s * .235
         add(superellipsoid(f'shoeUpper.{side}', .17, .095, .075, .25, 2.5, 3.6, seg=22, rings=14,
@@ -274,6 +323,9 @@ def build():
                            mat=M['shoeSole'], center=(fx, -.053, .038)), f'foot.{side}')
         add(superellipsoid(f'tongue.{side}', .07, .03, .02, .06, 2.4, seg=14, rings=8, mat=M['shoeUpper'],
                            center=(fx, -.13, .185)), f'foot.{side}')
+        for k in range(5):
+            add(superellipsoid(f'tread{k}.{side}', .135, .006, .004, .016, 3.0, seg=10, rings=6, mat=M['shoeTread'],
+                               center=(fx, -.053 - .19 + k * .095, .006), subsurf=0), f'foot.{side}')
         for k, dz in enumerate((0, .03)):
             lace = tube_between(f'lace{k}.{side}', (fx - .055, -.20 + k * .035, .172 + dz * .7), (fx + .055, -.20 + k * .035, .172 + dz * .7),
                                 [(.011, 0), (.011, 1)], seg=8, mat=M['shoeSole'], subsurf=0)
@@ -320,7 +372,7 @@ def build():
     bone('head', (0, 0, .98), (0, 0, 1.4), 'spine')
     for s, side in ((1, 'L'), (-1, 'R')):
         bone(f'shoulder.{side}', (s * .27, 0, .85), (s * .45, 0, .68), 'spine')
-        bone(f'hand.{side}', (s * .54, 0, .68), (s * .56, 0, .55), f'shoulder.{side}')
+        bone(f'hand.{side}', (s * .59, 0, .68), (s * .61, 0, .55), f'shoulder.{side}')
         bone(f'thigh.{side}', (s * .175, 0, .48), (s * .175, 0, .3), 'hips')
         bone(f'shin.{side}', (s * .175, 0, .3), (s * .175, 0, .15), f'thigh.{side}')
         bone(f'foot.{side}', (s * .2, 0, .15), (s * .22, -.2, .06), f'shin.{side}')
