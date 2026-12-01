@@ -34,6 +34,8 @@ Then run `npm run dev` and open `/dev/avatar-sheet.html?compare` to check the re
 - Face: a decal shell over the front of the head with UVs projected from the front. It is painted at runtime from a canvas, so expressions and blinks swap instantly.
 - Named materials: `skin`, `shirt`, `trousers`, `shoeUpper`, `shoeSole`, `face`.
 - Arms and mittens are one seamless shape (Blender metaballs), so the thumb blends into the palm with no wrist joint. Sleeves continue the shoulder line, and each trouser leg is a single tube with a soft turned-up hem and a front crease. Sneaker soles have tread.
+- Outfits are modelled in the same script as `outfit_<id>_*` meshes (hoodie, blazer, Santa suit, wizard robe; long sleeves come from `sleeveLong`). They are hidden by default, and the app shows the chosen set and hides the base pieces it covers. Each outfit stays at or under about 40,000 triangles. Check them with `/dev/avatar-outfits.html`.
+- Faces: 18 eye styles, 18 mouths, 6 eyebrow styles, 4 cheek options, 8 face extras (stickers and marks) and 18 ready-made faces, all drawn in `face2d.js`.
 - Rig: `root > hips > spine > head`, `spine > shoulder.L/R > hand.L/R`, `hips > thigh.L/R > shin.L/R > foot.L/R`. Meshes are bone-parented, so each part moves rigidly like a vinyl toy. At load time the bones become axis-aligned pivots, so poses are simple rotations. Raised arms lift and stretch slightly, toy-style.
 - About 39,800 triangles in total. The `.glb` is about 900 KB and loads lazily.
 
@@ -45,7 +47,8 @@ Then run `npm run dev` and open `/dev/avatar-sheet.html?compare` to check the re
 - Procedural normal maps: soft noise on the skin (clay) and a fine weave on the fabric.
 - Poses (`idle`, `cheer`, `wave`, `sit`, `step`) are data in `POSES`, each with a matching expression. Motion marks are drawn as sprites.
 - Editor stage: drag to spin (horizontal only), breathing, random blinks, a hop with squash on each change, and a spring tween between poses. It is throttled to about 30 fps, and shadows refresh only while something moves. With `prefers-reduced-motion`, only the blinks remain.
-- Small avatars (profile, tab icon, Results, option thumbnails) are cached PNG snapshots. They render one per frame, so screens never stall.
+- Clean edges: the ambient occlusion pass renders into a 4x multisampled target, the stage uses the full device pixel ratio (up to 2), the face texture is 2048 px, and still images render at twice their size and are scaled down.
+- Small avatars (profile, tab icon, voice lines, option thumbnails) are cached PNG snapshots. They render one per frame, so screens never stall.
 
 ## Remaining differences from the reference
 

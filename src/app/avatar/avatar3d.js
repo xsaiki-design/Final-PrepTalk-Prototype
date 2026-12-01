@@ -16,6 +16,11 @@ import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurS
 import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import glbUrl from './avatar.glb?url';
+// Post-processing (ambient occlusion) normally loses anti-aliasing; a multisampled target keeps edges clean.
+const msaaComposer = (renderer, w, h, pr) => {
+  const rt = new THREE.WebGLRenderTarget(Math.round(w * pr), Math.round(h * pr), { type: THREE.HalfFloatType, samples: 4 });
+  const c = new EffectComposer(renderer, rt); c.setPixelRatio(pr); c.setSize(w, h); return c;
+};
 import { drawFace, shadeHex } from './face2d.js';
 
 /* ================================================================ model (from Blender) */
@@ -23,7 +28,7 @@ import { drawFace, shadeHex } from './face2d.js';
 const HEAD = { y: 1.40, a: .65, top: .60, c: .575 };
 // The face texture covers x -.65..+.65, y .85..2.15 of the front of the head (planar projection).
 // Feature positions measured from docs/avatar/reference.png: eyes at y 1.436 (±.29), mouth 1.309, brows 1.61.
-const FACE_TEX = { W: 1024, H: 1024, scale: 1100 / 1024, spread: 1.258, cy: 595, mouthDy: .061, cheekDy: .06, mouthW: 1.35 };
+const FACE_TEX = { W: 2048, H: 2048, scale: 1100 / 1024, spread: 1.258, cy: 1190, mouthDy: .061, cheekDy: .06, mouthW: 1.35 };
 const JOINTS = ['root', 'hips', 'spine', 'head', 'shoulderL', 'handL', 'shoulderR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
 const PARENT = { hips: 'root', spine: 'hips', head: 'spine', shoulderL: 'spine', handL: 'shoulderL', shoulderR: 'spine', handR: 'shoulderR',
   thighL: 'hips', shinL: 'thighL', footL: 'shinL', thighR: 'hips', shinR: 'thighR', footR: 'shinR' };
@@ -134,14 +139,16 @@ function build(cfg, faceTex) {
   const shirt = mat(topC, { rough: .85, sheen: .15, name: 'shirt' });
   if (!shirt.userData.lit) { shirt.emissive = new THREE.Color(topC); shirt.emissiveIntensity = .07; shirt.userData.lit = true; }   // lift light fabrics to the reference's bright cream
   const trousers = mat(santa ? '#C8312E' : cfg.bottomColor, { rough: .85, sheen: .15, name: 'trousers' });
-  const upper = santa ? BLACK() : mat('#F5F5F2', { rough: .5, sheen: .15, kind: 'plain', name: 'shoeUpper' });
-  const sole = santa ? mat('#3A3A3F', { rough: .7, kind: 'plain' }) : mat('#E9E6DF', { rough: .6, kind: 'plain', name: 'shoeSole' });
+  const upper = mat('#F5F5F2', { rough: .5, sheen: .15, kind: 'plain', name: 'shoeUpper' });
+  const sole = mat('#E9E6DF', { rough: .6, kind: 'plain', name: 'shoeSole' });
   root.traverse(o => {
     if (!o.isMesh) return;
     const n = o.material.name;
     if (o.name === 'face') { o.material = new THREE.MeshStandardMaterial({ map: faceTex, transparent: true, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }); o.castShadow = false; return; }
     o.material = n === 'skin' ? skin : n === 'shirt' ? shirt : n === 'trousers' ? trousers : n === 'shoeUpper' ? upper : n === 'shoeSole' ? sole
-      : n === 'shoeTread' ? (santa ? BLACK() : mat('#D6D0C4', { rough: .7, kind: 'plain', name: 'shoeTread' })) : o.material;
+      : n === 'shoeTread' ? mat('#D6D0C4', { rough: .7, kind: 'plain', name: 'shoeTread' }) : n === 'fur' ? FUR() : n === 'gold' ? GOLD() : n === 'black' ? BLACK()
+      : n === 'santaRed' ? mat('#C8312E', { rough: .85, sheen: .3 }) : n === 'wizardPurple' ? mat('#4B3A8C', { rough: .8, sheen: .3 })
+      : n === 'accent' ? mat('#B0503A', { rough: .7, kind: 'plain' }) : n === 'cream' ? mat('#F6F3EC', { rough: .8, kind: 'plain' }) : o.material;
   });
   const headMesh = byName.headShape;
   // a point on the head surface, seen from the front (root space, rest pose)
@@ -154,53 +161,16 @@ function build(cfg, faceTex) {
     return { p: hit.point.clone().addScaledVector(n, out), n };
   };
   const headLocal = v => v.clone().sub(P.head.getWorldPosition(new THREE.Vector3()));
-  // --- outfit variants (the Blender model wears the t-shirt)
-  const longSleeve = cfg.outfit !== 'tee';
-  ['L', 'R'].forEach(s => {
-    const sg = s === 'L' ? 1 : -1;
-    byName['sleeveLong' + s].visible = longSleeve && !robe; byName['sleeve' + s].visible = !longSleeve;
-    if (santa) {   // white fur cuff at the wrist
-      const cuff = M(new THREE.TorusGeometry(.1, .032, 10, 24), FUR(), [sg * .28, -.18, -.006]);
-      cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(sg * .2, -.135, 0).normalize()); P['shoulder' + s].add(cuff);
-    }
-    if (santa) { P['shin' + s].add(M(new THREE.TorusGeometry(.17, .045, 10, 28), FUR(), [0, .1, 0], [Math.PI / 2, 0, 0], [1, .92, 1])); byName['tongue' + s].visible = false; ['lace0', 'lace1'].forEach(l => { if (byName[l + s]) byName[l + s].visible = false; }); }
-    if (robe) {
-      byName['trouserLeg' + s].visible = false;
-      const sl = new THREE.Group(); const sh = P['shoulder' + s]; sh.add(sl);
-      const d = new THREE.Vector3(sg * .22, -.2, 0), len = d.length(); sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize());
-      sl.add(M(new THREE.CylinderGeometry(.11, .2, len + .06, 28, 1, true), shirt, [0, -(len + .06) / 2 + .03, 0]));
-      sl.add(M(new THREE.TorusGeometry(.2, .018, 10, 32), GOLD(), [0, -len - .0, 0], [Math.PI / 2, 0, 0]));
-      byName['sleeve' + s].visible = byName['sleeveLong' + s].visible = false;
-    }
-  });
-  if (cfg.outfit === 'hoodie') {
-    P.spine.add(M(new THREE.TorusGeometry(.2, .07, 16, 40), mat(shadeHex(topC, -.06)), [0, .42, -.1], [Math.PI / 2 - .3, 0, 0], [1.1, 1, 1]));
-    [-1, 1].forEach(s => P.spine.add(M(new THREE.CapsuleGeometry(.01, .12, 4, 8), mat('#F4F1EA'), [s * .055, .3, .255], [.15, 0, 0])));
-    P.spine.add(M(new RoundedBoxGeometry(.34, .14, .03, 3, .014), mat(shadeHex(topC, -.05)), [0, .09, .262], [.05, 0, 0]));
-  }
-  if (cfg.outfit === 'blazer') {
-    const v = new THREE.Shape(); v.moveTo(-.1, .08); v.lineTo(.1, .08); v.lineTo(0, -.2); v.closePath();
-    P.spine.add(M(new THREE.ShapeGeometry(v), mat('#F6F3EC', { rough: .8, kind: 'plain' }), [0, .35, .262], [-.2, 0, 0]));
-    P.spine.add(M(new RoundedBoxGeometry(.045, .2, .02, 2, .008), mat('#B0503A'), [0, .27, .272], [-.18, 0, 0]));
-    [-1, 1].forEach(s => P.spine.add(M(new RoundedBoxGeometry(.03, .26, .02, 2, .008), mat(shadeHex(topC, -.08)), [s * .06, .29, .268], [-.2, 0, s * .4])));
-    [.12, .04].forEach(y => P.spine.add(M(new THREE.SphereGeometry(.016, 10, 8), BLACK(), [0, y, .27])));
-  }
-  if (santa) {
-    P.spine.add(M(new THREE.TorusGeometry(.445, .045, 12, 48), FUR(), [0, -.03, 0], [Math.PI / 2, 0, 0], [1, .64, 1]));
-    P.spine.add(M(new THREE.CylinderGeometry(.425, .425, .08, 48), BLACK(), [0, .1, 0], [0, 0, 0], [1, 1, .65]));
-    P.spine.add(M(new RoundedBoxGeometry(.13, .1, .025, 2, .012), GOLD(), [0, .1, .285]));
-    [.22, .32].forEach(y => P.spine.add(M(new THREE.SphereGeometry(.022, 12, 10), FUR(), [0, y, .27])));
-    P.spine.add(M(new THREE.TorusGeometry(.15, .04, 12, 40), FUR(), [0, .42, 0], [Math.PI / 2, 0, 0], [1, .8, 1]));
-  }
-  if (robe) {
-    byName.trouserHips.visible = false;
-    P.hips.add(M(lathe([[.001, -.42], [.52, -.42], [.54, -.38], [.49, -.15], [.46, .1], [.43, .3], [.42, .42], [.34, .47], [.16, .51]]), shirt, [0, 0, 0], [0, 0, 0], [1, 1, .72]));
-    P.hips.add(M(new THREE.TorusGeometry(.445, .02, 10, 48), GOLD(), [0, .17, 0], [Math.PI / 2, 0, 0], [1, .7, 1]));
-    const sg = starGeo(.05);
-    [[.5, -.25, 1.1], [-.6, -.05, 1.3], [.2, -.35, .7], [-.9, .22, .6], [1.0, .32, .8]].forEach(([a, y, sc]) => {
-      const r = y < -.2 ? .52 : y < .1 ? .48 : .44; const st = M(sg, GOLD(), [Math.sin(a) * r, y, Math.cos(a) * r * .72 + .006]); st.rotation.y = a; st.scale.setScalar(sc); P.hips.add(st);
-    });
-  }
+  // --- outfits: modelled in Blender as outfit_<id>_* meshes (hidden by default). Show the chosen set
+  //     and hide the base pieces it covers.
+  const id = cfg.outfit, has = k => byName[k] !== undefined;
+  root.traverse(o => { if (o.isMesh && o.name.startsWith('outfit_')) o.visible = o.name.startsWith('outfit_' + id + '_'); });
+  const hide = names => names.forEach(n => ['', 'L', 'R'].forEach(sfx => { if (has(n + sfx)) byName[n + sfx].visible = false; }));
+  const longSleeve = !['tee', 'wizard'].includes(id);
+  ['L', 'R'].forEach(s => { byName['sleeveLong' + s].visible = longSleeve; byName['sleeve' + s].visible = !longSleeve && id !== 'wizard'; });
+  if (['hoodie', 'blazer', 'santa', 'wizard'].includes(id)) hide(['shirt', 'collar']);
+  if (id === 'santa') hide(['shoeUpper', 'shoeSole', 'tongue', 'lace0', 'lace1', 'tread0', 'tread1', 'tread2', 'tread3', 'tread4']);
+  if (id === 'wizard') hide(['trouserHips', 'trouserLeg']);
   // --- headwear, hair, facial hair and glasses
   const acc = new THREE.Group(); P.head.add(acc);
   // Accessory shapes were drawn for a head 1.9 x 1.6 x 1.68; fit them to this head.
@@ -346,7 +316,7 @@ function makeScene(renderer, { bg = null, shadow = 2048 } = {}) {
   scene.add(new THREE.HemisphereLight('#FFEBD6', '#CCD3DE', .75));
   const key = new THREE.DirectionalLight('#FFF0DE', 2.0); key.position.set(-2.4, 4.6, 4); key.castShadow = true;
   key.shadow.mapSize.set(shadow, shadow); Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: .5, far: 15 });
-  key.shadow.bias = -.0003; key.shadow.normalBias = .015; key.shadow.radius = 8; key.shadow.blurSamples = 16; scene.add(key);
+  key.shadow.bias = -.0008; key.shadow.normalBias = .045; key.shadow.radius = 8; key.shadow.blurSamples = 16; scene.add(key);
   const rim = new THREE.DirectionalLight('#FFFFFF', .9); rim.position.set(2.5, 3, -4); scene.add(rim);
   const fill = new THREE.DirectionalLight('#F4F0FF', .35); fill.position.set(3, 1.5, 3); scene.add(fill);
   const shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: .08 })); shadowCatcher.rotation.x = -Math.PI / 2; shadowCatcher.receiveShadow = true; scene.add(shadowCatcher);
@@ -384,8 +354,9 @@ function faceTexture(cfg, expr, blink, canvas = document.createElement('canvas')
   paintFace(canvas, cfg, expr, blink); const t = new THREE.CanvasTexture(canvas); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 const _box = new THREE.Box3(), _size = new THREE.Vector3(), _ctr = new THREE.Vector3();
-function frame(cam, obj, margin = 1.12, extra) {
-  _box.makeEmpty(); obj.traverseVisible(o => { if (o.isMesh) _box.expandByObject(o); }); if (extra) _box.expandByPoint(extra);
+function frame(cam, obj, margin = 1.12, extra, skip) {
+  const under = o => { for (let p = o; p; p = p.parent) if (p === skip) return true; return false; };
+  _box.makeEmpty(); obj.traverseVisible(o => { if (o.isMesh && !(skip && under(o))) _box.expandByObject(o); }); if (extra) _box.expandByPoint(extra);
   _box.getSize(_size); _box.getCenter(_ctr);
   const fit = Math.max(_size.y, _size.x / cam.aspect) * margin / 2 / Math.tan(cam.fov * Math.PI / 360);
   cam.position.set(_ctr.x + fit * .02, _ctr.y + fit * .08, _ctr.z + fit); cam.lookAt(_ctr);
@@ -399,20 +370,24 @@ function off() {
   OFF = { canvas, renderer, scene: makeScene(renderer, { shadow: 1024 }), cam: new THREE.PerspectiveCamera(24, 1, .05, 50), contact: new ContactShadow({ res: 128 }) };
   OFF.scene.add(OFF.contact.plane); return OFF;
 }
+const downCanvas = document.createElement('canvas');
 function placeAndRender(o, av, { w, h, ao, bg, setCam }) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  o.renderer.setPixelRatio(dpr); o.renderer.setSize(w, h, false); o.cam.aspect = w / h; o.cam.updateProjectionMatrix();
+  const dpr = Math.min(2, window.devicePixelRatio || 1), ss = Math.min(2, 2048 / (Math.max(w, h) * dpr));   // render big, scale down: smooth edges
+  o.renderer.setPixelRatio(dpr * ss); o.renderer.setSize(w, h, false); o.cam.aspect = w / h; o.cam.updateProjectionMatrix();
   setCam(o.cam);
   o.scene.background = bg ? new THREE.Color(bg).multiplyScalar(bg.toUpperCase() === '#FFFFFF' ? 9 : 1) : null;
   o.contact.update(o.renderer, o.scene);
   if (ao) {
-    const comp = new EffectComposer(o.renderer); comp.setPixelRatio(dpr); comp.setSize(w, h);
+    const comp = msaaComposer(o.renderer, w, h, dpr * ss);
     comp.addPass(new RenderPass(o.scene, o.cam));
     const gtao = new GTAOPass(o.scene, o.cam, w, h); gtao.blendIntensity = .8; gtao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.5, thickness: 1, scale: 1 }); comp.addPass(gtao);
     comp.addPass(new OutputPass()); comp.render(); comp.dispose();
   } else o.renderer.render(o.scene, o.cam);
   renderMarks(o.renderer, o.cam, av);
-  return o.canvas.toDataURL('image/png');
+  const W = Math.round(w * dpr), H = Math.round(h * dpr); downCanvas.width = W; downCanvas.height = H;
+  const g = downCanvas.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, W, H);
+  g.drawImage(o.canvas, 0, 0, W, H);
+  return downCanvas.toDataURL('image/png');
 }
 
 // Motion marks live in their own scene, drawn on top after the main render.
@@ -439,7 +414,7 @@ export function snapshot(cfg, { view = 'bust', size = 96, pose = 'idle', expr } 
   const url = placeAndRender(o, av, { w: size, h: size, ao: false, setCam: cam => {
     if (view === 'head') frame(cam, av.P.head, 1.1);
     else if (view === 'bust') frame(cam, av.P.head, 1.06, new THREE.Vector3(0, .78, 0));
-    else if (view === 'body') frame(cam, av.P.spine, 1.0, new THREE.Vector3(0, .02, 0));
+    else if (view === 'body') frame(cam, av.root, 1.0, null, av.P.head);
     else frame(cam, av.root, 1.06);
   } });
   o.scene.remove(av.root); tex.dispose();
@@ -462,7 +437,7 @@ const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-
 let st = null;
 function initStage() {
   const canvas = document.createElement('canvas'); canvas.className = 'av3d-canvas'; canvas.setAttribute('aria-hidden', 'true');
-  const renderer = makeRenderer(canvas); renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1)); renderer.shadowMap.autoUpdate = false;
+  const renderer = makeRenderer(canvas); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.shadowMap.autoUpdate = false;
   const bgC = document.createElement('canvas'); bgC.width = 8; bgC.height = 256; const g = bgC.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
   gr.addColorStop(0, '#FFFBF0'); gr.addColorStop(.6, '#F7F0E1'); gr.addColorStop(1, '#ECE4D3'); g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
   const bg = new THREE.CanvasTexture(bgC); bg.colorSpace = THREE.SRGBColorSpace;
@@ -480,7 +455,7 @@ export function mountStage(el, cfg, { hop = false } = {}) {
   const w = el.clientWidth || 300, h = el.clientHeight || 300;
   if (w !== st.w || h !== st.h) {
     st.w = w; st.h = h; st.renderer.setSize(w, h, false); st.cam.aspect = w / h; st.cam.updateProjectionMatrix();
-    st.composer?.dispose(); st.composer = new EffectComposer(st.renderer); st.composer.setSize(w, h);
+    st.composer?.dispose(); st.composer = msaaComposer(st.renderer, w, h, st.renderer.getPixelRatio());
     st.composer.addPass(new RenderPass(st.scene, st.cam));
     const gtao = new GTAOPass(st.scene, st.cam, w, h); gtao.blendIntensity = .8; gtao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.5, thickness: 1, scale: 1 });
     st.composer.addPass(gtao); st.composer.addPass(new OutputPass());
