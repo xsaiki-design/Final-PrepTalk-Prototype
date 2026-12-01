@@ -388,3 +388,7 @@ ul.sugg .k{font:600 13px/1.7 var(--sans);color:var(--terra-text)}
 .pskill p{margin:4px 0 0}
 .prow2 .pskill .num{font-size:18px}
 .pskill .line i{background:var(--pc)}
+.note.good{background:#E6EFE9;border-radius:10px;padding:10px 12px;margin:0 -2px}
+.wl{grid-column:1/-1;display:inline-flex;align-items:center;gap:4px;font:600 12px/1.4 var(--sans);color:var(--forest)}
+ul.wins .k{color:var(--forest);display:inline-flex;gap:4px;align-items:flex-start}
+ul.wins .k svg{flex:none;margin-top:4px}
