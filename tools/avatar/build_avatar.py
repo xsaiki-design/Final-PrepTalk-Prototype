@@ -225,6 +225,179 @@ def material(name, hexcol, rough, sheen=0.0, coat=0.0, coat_rough=.5):
     return m
 
 
+
+# ---------------------------------------------------------------- outfits
+# Each outfit is a set of meshes named outfit_<id>_<part>, hidden by default. The app shows the set for the
+# chosen outfit and hides the base pieces it covers. Materials: 'shirt' is recoloured with the chosen top
+# colour; the others (fur, gold, black, santaRed, wizardPurple, accent, cream) keep their own colours.
+SHIRT_PROFILE = [(.30, .545), (.445, .545), (.452, .565), (.43, .615), (.415, .70), (.408, .78),
+                 (.40, .83), (.375, .875), (.33, .918), (.27, .948), (.2, .972), (.13, .99), (.09, .996)]
+SHIRT_SY = .64
+
+
+def torso_r(z, grow=0.0):
+    """Radius of the shirt's body at height z (outer part of the profile)."""
+    pts = SHIRT_PROFILE[1:]
+    if z <= pts[0][1]:
+        return pts[0][0] + grow
+    for (r0, z0), (r1, z1) in zip(pts, pts[1:]):
+        if z0 <= z <= z1:
+            return r0 + (r1 - r0) * (z - z0) / (z1 - z0) + grow
+    return pts[-1][0] + grow
+
+
+def front_y(x, z, grow=0.0):
+    """y of the shirt surface in front (the character faces -y)."""
+    r = torso_r(z, grow)
+    return -math.sqrt(max(r * r - x * x, 0.0)) * SHIRT_SY
+
+
+def panel(name, z0, z1, half_w, mat, xc=0.0, grow=.02, rows=12, cols=8, thick=.012, subsurf=1):
+    """A patch that follows the front of the body: rows from z0 to z1, half width half_w(z)."""
+    bm = bmesh.new()
+    grid = []
+    for i in range(rows + 1):
+        z = z0 + (z1 - z0) * i / rows
+        w = max(half_w(z), .002)
+        row = []
+        for j in range(cols + 1):
+            x = xc - w + 2 * w * j / cols
+            row.append(bm.verts.new((x, front_y(x, z, grow), z)))
+        grid.append(row)
+    for i in range(rows):
+        for j in range(cols):
+            bm.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
+    obj = mesh_obj(name, bm, mat, subsurf=0)
+    if thick:
+        so = obj.modifiers.new('thick', 'SOLIDIFY')
+        so.thickness, so.offset = thick, 1
+    if subsurf:
+        m = obj.modifiers.new('subsurf', 'SUBSURF')
+        m.levels = subsurf
+    return obj
+
+
+def star(name, r, depth, mat):
+    bm = bmesh.new()
+    pts = [bm.verts.new(((r if k % 2 == 0 else r * .45) * math.cos(math.pi / 2 + k * math.pi / 5), 0,
+                         (r if k % 2 == 0 else r * .45) * math.sin(math.pi / 2 + k * math.pi / 5))) for k in range(10)]
+    f = bm.faces.new(pts)
+    ext = bmesh.ops.extrude_face_region(bm, geom=[f])
+    for v in ext['geom']:
+        if isinstance(v, bmesh.types.BMVert):
+            v.co.y -= depth
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    obj = mesh_obj(name, bm, mat, subsurf=0, smooth=False)
+    b = obj.modifiers.new('bevel', 'BEVEL')
+    b.width, b.segments = depth * .4, 2
+    return obj
+
+
+def aligned(v):
+    """Rotation taking +Z onto direction v."""
+    return Vector((0, 0, 1)).rotation_difference(Vector(v).normalized()).to_matrix().to_4x4()
+
+
+def add_outfits(M, add):
+    W = lambda s: (s * .585, -.01, .675)            # wrist, where long sleeves end
+    ARM = lambda s: (s * .2, 0, -.135)              # forearm direction
+
+    # --- hoodie: a roomier body with a ribbed hem, a soft hood bunched behind the neck, kangaroo pocket,
+    #     drawstrings, ribbed cuffs (the long sleeves come from sleeveLong)
+    add(revolve('outfit_hoodie_body', [(.3, .53), (.455, .53), (.462, .545), (.455, .575), (.44, .62), (.425, .7)]
+                + [(r + .018, z) for r, z in SHIRT_PROFILE[5:]], seg=32, sy=SHIRT_SY, mat=M['shirt'], subsurf=1), 'spine')
+    add(torus('outfit_hoodie_hem', .452, .022, (0, 0, .55), scale=(1, SHIRT_SY + .02, 1), mat=M['shirt'], seg=56, rseg=8, subsurf=0), 'spine')
+    hood = []
+    for k in range(9):
+        a = math.pi * (.08 + .84 * k / 8)          # around the back of the neck
+        x, y = .2 * math.cos(a), .2 * math.sin(a) * .9 + .03
+        r = .085 + .045 * math.sin(math.pi * k / 8)
+        hood.append(((x, y, .985 + .03 * math.sin(math.pi * k / 8)), (r, r * .85, r * .8)))
+    hood.append(((0, .2, .93), (.13, .07, .1)))     # the hood's fold hanging down the back
+    add(blobs('outfit_hoodie_hood', hood, M['shirt'], decimate=.2), 'spine')
+    add(panel('outfit_hoodie_pocket', .585, .72, lambda z: .2 - (z - .585) * .45, M['shirt'], grow=.028, rows=6, cols=8, thick=.016), 'spine')
+    for s in (1, -1):
+        x = s * .06
+        add(tube_between(f'outfit_hoodie_string{s > 0 and "L" or "R"}', (x, front_y(x, .955, .04), .955), (x + s * .01, front_y(x, .82, .04), .82),
+                         [(.009, 0), (.009, 1)], seg=8, mat=M['cream'], subsurf=0), 'spine')
+        add(superellipsoid(f'outfit_hoodie_aglet{s > 0 and "L" or "R"}', .014, .02, .02, .014, 2, seg=10, rings=8, mat=M['cream'],
+                           center=(x + s * .01, front_y(x, .81, .045), .81), subsurf=0), 'spine')
+    for s, side in ((1, 'L'), (-1, 'R')):
+        c = torus(f'outfit_hoodie_cuff.{side}', .1, .024, (0, 0, 0), mat=M['shirt'], seg=32, rseg=8, subsurf=0)
+        c.data.transform(aligned(ARM(s)))
+        c.data.transform(Matrix.Translation(Vector(W(s))))
+        add(c, f'shoulder.{side}')
+
+    # --- blazer: tailored body over a cream shirt V with a tie, rolled lapels, two buttons, a pocket line
+    add(revolve('outfit_blazer_body', [(.3, .5), (.45, .5), (.455, .52)] + [(r + .02, z) for r, z in SHIRT_PROFILE[3:]],
+                seg=32, sy=SHIRT_SY, mat=M['shirt'], subsurf=1), 'spine')
+    vw = lambda z: .155 * (z - .64) / (.985 - .64)
+    add(panel('outfit_blazer_shirtV', .64, .985, vw, M['cream'], grow=.024, rows=10, cols=6, thick=.006), 'spine')
+    add(panel('outfit_blazer_tie', .7, .965, lambda z: .028 + .012 * (z < .74) * (.74 - z) / .04, M['accent'], grow=.03, rows=8, cols=3, thick=.01), 'spine')
+    for s, side in ((1, 'L'), (-1, 'R')):
+        lap = []
+        for k in range(7):
+            z = .66 + (.975 - .66) * k / 6
+            x = s * (vw(z) + .03)
+            lap.append(((x, front_y(x, z, .04), z), (.045, .02, .05)))
+        add(blobs(f'outfit_blazer_lapel.{side}', lap, M['shirt'], res=.008, decimate=.2), 'spine')
+    for z in (.6, .55):
+        add(superellipsoid(f'outfit_blazer_button{int(z * 100)}', .016, .016, .016, .008, 2, seg=12, rings=8, mat=M['black'],
+                           center=(0, front_y(0, z, .03), z), subsurf=0), 'spine')
+    add(panel('outfit_blazer_pocket', .8, .812, lambda z: .06, M['black'], xc=.25, grow=.026, rows=1, cols=4, thick=.004, subsurf=0), 'spine')
+
+    # --- Santa suit: red body, fluffy fur hem, front stripe, collar and cuffs, black belt and gold buckle, black boots
+    add(revolve('outfit_santa_body', [(.3, .52), (.45, .52)] + [(r + .02, z) for r, z in SHIRT_PROFILE[2:]],
+                seg=32, sy=SHIRT_SY, mat=M['santaRed'], subsurf=1), 'spine')
+    fur = lambda name, *a, **k: (lambda o: (displace(o, .02, size=.04), o)[1])(torus(name, *a, **k))
+    add(fur('outfit_santa_hem', .462, .045, (0, 0, .545), scale=(1, SHIRT_SY + .03, 1), mat=M['fur'], seg=72, rseg=10, subsurf=0), 'spine')
+    add(fur('outfit_santa_collar', .17, .05, (0, 0, .99), scale=(1, .8, 1), mat=M['fur'], seg=28, rseg=8, subsurf=1), 'spine')
+    stripe = panel('outfit_santa_stripe', .57, .965, lambda z: .045, M['fur'], grow=.03, rows=10, cols=3, thick=.025)
+    displace(stripe, .01, size=.03)
+    add(stripe, 'spine')
+    add(revolve('outfit_santa_belt', [(.44, .625), (.452, .63), (.452, .69), (.44, .695)], seg=48, sy=SHIRT_SY + .01, mat=M['black'], subsurf=1,
+                cap_top=False, cap_bot=False), 'spine')
+    add(superellipsoid('outfit_santa_buckle', .07, .05, .05, .02, 4, seg=16, rings=10, mat=M['gold'],
+                       center=(0, front_y(0, .66, .045), .66), subsurf=0), 'spine')
+    for s, side in ((1, 'L'), (-1, 'R')):
+        c = fur(f'outfit_santa_cuff.{side}', .108, .04, (0, 0, 0), mat=M['fur'], seg=24, rseg=8, subsurf=1)
+        c.data.transform(aligned(ARM(s)))
+        c.data.transform(Matrix.Translation(Vector(W(s))))
+        add(c, f'shoulder.{side}')
+        fx = s * .235
+        add(superellipsoid(f'outfit_santa_boot.{side}', .175, .2, .06, .255, 2.4, 3.6, seg=18, rings=14, mat=M['black'],
+                           center=(fx, -.045, .1)), f'foot.{side}')
+        add(fur(f'outfit_santa_bootfur.{side}', .175, .045, (s * .2, 0, .27), scale=(1, .95, 1), mat=M['fur'], seg=24, rseg=8, subsurf=1), f'foot.{side}')
+
+    # --- wizard robe: floor-length with soft folds, bell sleeves with gold trim, a gold rope belt with tassels, stars
+    robe_prof = [(.001, .035), (.52, .035), (.535, .065), (.5, .2), (.47, .4), (.45, .55), (.432, .7), (.418, .8),
+                 (.392, .87), (.335, .925), (.255, .962), (.165, .988), (.1, 1.0)]
+    folds = lambda t, z: 1 + .03 * math.sin(7 * t) * max(0, (.75 - z) / .75)
+    add(revolve('outfit_wizard_robe', robe_prof, seg=44, sy=.7, mat=M['wizardPurple'], subsurf=1, deform=folds), 'spine')
+    add(torus('outfit_wizard_belt', .445, .02, (0, 0, .7), scale=(1, .7, 1), mat=M['gold'], seg=56, rseg=8, subsurf=0), 'spine')
+    for k, (dx, dz) in enumerate(((.05, .62), (.09, .58))):
+        add(tube_between(f'outfit_wizard_cord{k}', (.3, -.32, .69), (.3 + dx, -.33, dz), [(.012, 0), (.012, 1)], seg=8, mat=M['gold'], subsurf=0), 'spine')
+        add(superellipsoid(f'outfit_wizard_tassel{k}', .025, .02, .045, .025, 2, seg=12, rings=10, mat=M['gold'],
+                           center=(.3 + dx, -.33, dz - .03), subsurf=0), 'spine')
+    for s, side in ((1, 'L'), (-1, 'R')):
+        add(tube_between(f'outfit_wizard_sleeve.{side}', (s * .2, 0, .815), (s * .52, -.01, .64),
+                         [(.06, 0), (.12, .12), (.15, .4), (.2, .75), (.235, .96), (.225, 1.0), (.2, .99)],
+                         seg=28, mat=M['wizardPurple'], subsurf=1), f'shoulder.{side}')
+        ring = torus(f'outfit_wizard_trim.{side}', .228, .016, (0, 0, 0), mat=M['gold'], seg=40, rseg=8, subsurf=0)
+        ring.data.transform(aligned((s * .32, -.01, -.175)))
+        ring.data.transform(Matrix.Translation(Vector((s * .515, -.01, .643))))
+        add(ring, f'shoulder.{side}')
+    for k, (a, z, r) in enumerate(((.35, .32, .06), (-.55, .48, .07), (.15, .15, .045), (-.95, .2, .05), (1.0, .55, .05), (-.2, .82, .04))):
+        st = star(f'outfit_wizard_star{k}', r, .012, M['gold'])
+        rr = next(rp for rp, zp in robe_prof[::-1] if zp <= z + .05) if False else None
+        # place on the robe surface, facing outward
+        R = [p for p in robe_prof if p[1] >= z]
+        rad = (R[0][0] if R else .45) * (1 + .03 * math.sin(7 * (1.5 * math.pi + a)) * max(0, (.75 - z) / .75)) + .004
+        st.data.transform(Matrix.Rotation(a, 4, 'Z'))
+        st.data.transform(Matrix.Translation(Vector((rad * math.sin(a), -rad * math.cos(a) * .7, z))))
+        add(st, 'spine')
+
+
 # ---------------------------------------------------------------- build
 def build():
     reset()
@@ -235,6 +408,13 @@ def build():
         'shoeUpper': material('shoeUpper', '#F5F5F2', .5, sheen=.1),
         'shoeSole': material('shoeSole', '#E9E6DF', .6),
         'shoeTread': material('shoeTread', '#D6D0C4', .7),
+        'fur': material('fur', '#F7F4EE', .95, sheen=1.0),
+        'gold': material('gold', '#E3AE3A', .35),
+        'black': material('black', '#26262A', .45, coat=.4),
+        'santaRed': material('santaRed', '#C8312E', .85, sheen=.3),
+        'wizardPurple': material('wizardPurple', '#4B3A8C', .8, sheen=.3),
+        'accent': material('accent', '#B0503A', .7),
+        'cream': material('cream', '#F6F3EC', .8),
         'face': material('face', '#FFFFFF', .55),
     }
     parts = {}  # name -> (object, bone)
@@ -245,7 +425,7 @@ def build():
 
     # --- head: a soft bun, widest just below the middle, domed top, flatter bottom
     head = superellipsoid('headShape', HEAD_W, HEAD_TOP, HEAD_BOT, HEAD_D, HEAD_N_TOP, HEAD_N_BOT,
-                          seg=34, rings=26, mat=M['skin'], center=(0, 0, HEAD_ZC), flatten_bottom=.05)
+                          seg=30, rings=22, mat=M['skin'], center=(0, 0, HEAD_ZC), flatten_bottom=.05)
     add(head, 'head')
     apply_mods(head)
     # --- face decal: a copy of the front of the head, nudged out, with UVs projected from the front
@@ -294,7 +474,7 @@ def build():
             ((hand_c[0] - s * .1, hand_c[1] - .07, hand_c[2] + .03), (.058, .054, .076),     # thumb lobe
              Matrix.Rotation(s * .45, 3, 'Y') @ Matrix.Rotation(-.35, 3, 'X')),
         ]
-        add(blobs(f'arm.{side}', arm, M['skin'], decimate=.33), f'shoulder.{side}')
+        add(blobs(f'arm.{side}', arm, M['skin'], decimate=.28), f'shoulder.{side}')
         # short sleeve: a soft tube that starts inside the body and ends in a gently rolled hem
         # the sleeve's top edge continues the shoulder slope; it starts thin inside the body and is
         # flattened front-to-back to the shirt's depth, so it reads as part of the shirt, not a separate oval
@@ -330,6 +510,8 @@ def build():
             lace = tube_between(f'lace{k}.{side}', (fx - .055, -.20 + k * .035, .172 + dz * .7), (fx + .055, -.20 + k * .035, .172 + dz * .7),
                                 [(.011, 0), (.011, 1)], seg=8, mat=M['shoeSole'], subsurf=0)
             add(lace, f'foot.{side}')
+
+    add_outfits(M, add)
 
     # --- apply modifiers on everything before rigging
     for name, (obj, bone) in parts.items():
@@ -390,7 +572,7 @@ def build():
 
     tris = sum(len(p.vertices) - 2 for o, _ in parts.values() for p in o.data.polygons)
     print(f'[avatar] meshes={len(parts)} triangles={tris}')
-    big = sorted(((sum(len(p.vertices) - 2 for p in o.data.polygons), n) for n, (o, _) in parts.items()), reverse=True)[:6]
+    big = sorted(((sum(len(p.vertices) - 2 for p in o.data.polygons), n) for n, (o, _) in parts.items()), reverse=True)[:16]
     print('[avatar] largest:', big)
     return rig, parts, tris
 
