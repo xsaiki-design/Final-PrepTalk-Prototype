@@ -171,7 +171,7 @@ svg.chart{width:100%;height:auto;display:block}
 .recorder{display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px 0 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .wave{display:flex;align-items:center;justify-content:center;gap:3px;height:56px;width:100%}
 .wave i{width:2px;border-radius:1px;background:var(--line);transition:height .12s linear}
-.wave.on i{background:var(--terra)}
+.wave.on i{background:var(--pc,var(--terra))}
 .timer{font:400 64px/1 var(--serif);color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .recbtn{width:72px;height:72px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;transition:transform var(--t-out) var(--out),border-color var(--t-out) var(--out)}
 .recbtn i{width:50px;height:50px;border-radius:50%;background:var(--terra);transition:width var(--t-in) var(--out),height var(--t-in) var(--out),border-radius var(--t-in) var(--out),background-color var(--t-in) var(--out)}
@@ -352,3 +352,33 @@ ul.sugg .k{font:600 13px/1.7 var(--sans);color:var(--terra-text)}
 .recbar [role=status]{grid-column:1/-1;margin:0}
 .recorder{padding:20px 0}
 @media (max-width:520px){.recbar{margin:0 -20px;padding:10px 20px}}
+
+/* ---------- group practice and Q&A ---------- */
+.ptag{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.ptag i{width:10px;height:10px;border-radius:50%;background:var(--pc)}
+.ptags{display:flex;flex-wrap:wrap;gap:6px 14px}
+.grp{display:flex;align-items:center;justify-content:space-between}
+.mini-step{display:flex;align-items:center;border:1px solid var(--line);border-radius:2px}
+.mini-step button{width:44px;height:40px;border:0;background:none;color:var(--forest);display:grid;place-items:center}
+.mini-step button:disabled{color:var(--line)}
+.mini-step b{min-width:36px;text-align:center;font:400 22px var(--serif);color:var(--ink)}
+.speakbar,.segline{display:flex;gap:2px;height:12px;border-radius:2px;overflow:hidden}
+.segline{height:8px;width:100%;margin-top:10px;background:var(--sunk)}
+.speakbar i,.segline i{display:block;min-width:2px}
+.pres{display:flex;flex-direction:column}
+.prow2{display:flex;flex-direction:column;gap:2px;padding:12px 0 12px 12px;border-bottom:1px solid var(--line);border-left:3px solid var(--pc)}
+.prow2 p{margin:4px 0 0;color:var(--ink)}
+.speakers{width:100%;display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.speakers>div{display:flex;flex-wrap:wrap;gap:6px}
+.speakers button{min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid var(--pc);background:none;color:var(--ink);font-size:14px;font-weight:600}
+.speakers button[aria-pressed=true]{background:var(--pc);color:#fff}
+.qa-card{width:100%;box-sizing:border-box;background:var(--lav);color:#fff;border-radius:4px;padding:14px 16px;margin-bottom:8px;animation:pop 360ms var(--out) both}
+.qa-card .small{color:rgba(255,255,255,.85)}
+.qa-card p{margin:4px 0 0;font:400 24px/1.2 var(--serif)}
+.cmp{margin:0;color:var(--ink)}
+.cmp b{color:var(--forest)}
+.recorder{flex-direction:column}
+@media (prefers-reduced-motion:reduce){.qa-card{animation:none}}
+.prow2 .num{font-size:26px}
+.prow2 .num small{font:500 12px var(--sans);color:var(--mute)}
+.recbar .finish{white-space:nowrap;padding:0 12px;font-size:14px}
