@@ -417,3 +417,14 @@ ul.wins .k svg{flex:none;margin-top:4px}
 .confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:3px;animation:fall 1.8s var(--io) forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
 @media (prefers-reduced-motion:reduce){.confetti{display:none}.react{animation:none}.ring .fg{transition:none}}
+
+.chal{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:16px;background:linear-gradient(135deg,#FFF1D6,#FDE3D8);border:2px solid var(--sun)}
+.chal .eyebrow{display:inline-flex;align-items:center;gap:6px}
+.chal b{font:600 22px/1.15 var(--serif);color:var(--ink)}
+.chal p{margin:0}
+.chal .btn{margin-top:8px;width:auto;align-self:flex-start;min-height:44px}
+.chal.done{background:#E6EFE9;border-color:var(--sage)}
+.chok{display:flex;align-items:center;gap:6px;color:var(--forest);font-weight:700}
+.xppill{font:800 12px/1 var(--sans);background:var(--sun);color:var(--ink);padding:6px 10px;border-radius:999px}
+.opts button.locked{opacity:.6;cursor:not-allowed;background:var(--sunk)}
+.lockxp{display:inline-flex;align-items:center;gap:3px;font:700 11px/1 var(--sans);color:var(--mute)}
