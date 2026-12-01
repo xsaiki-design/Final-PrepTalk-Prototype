@@ -193,6 +193,11 @@ function barChart(vals){
    vals.map((v,i)=>`<rect class="bar${i==3?' last':''}" x="${X(i)-14}" y="${102-H(v)}" width="28" height="${H(v)}"/><text class="val" x="${X(i)}" y="${94-H(v)}" text-anchor="middle">${v}</text><text class="ax" x="${X(i)}" y="122" text-anchor="middle">${WEEKS[i]}</text>`).join('')+`</svg>`;
 }
 const line=p=>`<div class="line"><i style="width:${Math.min(100,p)}%"></i></div>`;
+// Playful bits: a short cheer for a score, a level per skill, a filling score ring.
+const react=v=>v>=85?'Nailed it!':v>=75?'Solid work!':v>=65?'Nice progress!':'Getting there!';
+const lv=v=>`<span class="lv">Lv ${Math.max(1,Math.floor(v/10))}</span>`;
+const ring=v=>`<div class="ring" role="img" aria-label="Score ${v} out of 100"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="ringg"><stop offset="0" stop-color="#F6B93B"/><stop offset="1" stop-color="#D2694A"/></linearGradient></defs><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7" data-ring="${326.7*(1-v/100)}"/></svg><span class="num" data-count="${v}">${v}</span></div>`;
+const confetti=()=>{const cols=['#F6B93B','#D2694A','#4A9BE6','#3E9A78','#E2557E','#7A68CF'];return `<div class="confetti" aria-hidden="true">${Array.from({length:36},(_,i)=>`<i style="left:${(i*37)%100}%;background:${cols[i%6]};animation-delay:${(i%9)*70}ms;animation-duration:${1.4+(i%5)*.25}s"></i>`).join('')}</div>`};
 const score=v=>`<span class="num">${v}<small>/100</small></span>`;
 const back=(to,label)=>`<button class="link back" data-go="${to}">${I(P.left,18)}${label}</button>`;
 const head=(eyebrow,title,sub)=>`<div class="head">${eyebrow?`<span class="eyebrow">${eyebrow}</span>`:''}<h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>`;
@@ -329,13 +334,13 @@ const screens={
  results(){
   const s=S.cur,t=T[s.type];
   return `<div class="head"><span class="eyebrow">Step 3 of 3 · ${t.name}${modeLabel(s)} · ${recLabel(s)}</span>${titleRow(s)}</div>
-  <div class="hero" style="grid-template-columns:auto minmax(0,1fr);align-items:end"><span class="num" style="font-size:96px;letter-spacing:-.03em">${s.score}</span>
-    <p class="small" style="padding-bottom:10px">${s.group>1?'group grade out of 100, for the whole talk':'out of 100, across all skill areas'}</p></div>${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
+  <div class="scorehero">${ring(s.score)}<div><span class="react" data-testid="react">${react(s.score)}</span>
+    <p class="small" style="margin:0">${s.group>1?'Group grade out of 100, for the whole talk':'Out of 100, across all your skills'}</p></div></div>${S.celebrate.length?confetti():''}${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
   ${s.group>1?`<section class="sec"><h2 class="eyebrow">Each presenter</h2>${speakBar(s.group)}${presRows(s)}</section>`:''}
-  <section class="sec"><h2 class="eyebrow">Score by skill${s.group>1?' (whole group)':''}</h2><div class="rows">${partsOf(s).map(([n,v,ic,i])=>nrow({tone:t.tone,icon:ic,title:n,extra:line(v),right:score(v),attr:`data-act="review" data-sec="${i}"`})).join('')}</div></section>
+  <section class="sec"><h2 class="eyebrow">Your skills${s.group>1?' (whole group)':''}</h2><div class="rows">${partsOf(s).map(([n,v,ic,i])=>nrow({tone:t.tone,icon:ic,title:n+lv(v),extra:line(v),right:score(v),attr:`data-act="review" data-sec="${i}"`})).join('')}</div></section>
   <section class="sec" data-testid="went-well"><h2 class="eyebrow">What went well</h2>${winList(s)}</section>
-  <section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t,s)}</section>
-  <div class="stack"><button class="btn primary" data-act="review" data-testid="review-feedback">Review feedback</button><button class="btn" data-go="home">Done</button></div>`;
+  <section class="sec"><h2 class="eyebrow">Your next level-up</h2>${suggList(t,s)}</section>
+  <div class="stack"><button class="btn primary" data-act="review" data-testid="review-feedback">See all my feedback</button><button class="btn" data-go="home">Done</button></div>`;
  },
  progress(){
   return head('Past month','Your progress')+
@@ -413,8 +418,14 @@ function render(){
   tabs.querySelectorAll('button').forEach((b,i)=>keys[i]==cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   tabs.querySelector('.ind').style.transform=`translateX(${keys.indexOf(cur)*100}%)`;
   renderModal();
+  animateScore();
   const f=$('nameInput')||$('renameIn'); if(f){f.focus();f.select()}
 }
+function animateScore(){
+  const n=document.querySelector('[data-count]'),c=document.querySelector('[data-ring]');if(!n)return;
+  const end=+n.dataset.count;if(matchMedia('(prefers-reduced-motion: reduce)').matches){c.style.strokeDashoffset=c.dataset.ring;return}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.strokeDashoffset=c.dataset.ring}));
+  const t0=performance.now(),step=t=>{const k=Math.min(1,(t-t0)/1100);n.textContent=Math.round(end*(1-Math.pow(1-k,3)));if(k<1&&n.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)}
 function renderModal(){
   const m=S.modal;$('modal').innerHTML=m?`<div class="scrim" data-act="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgT">${dialogs[m.kind](m.id)}</div></div>`:'';
   if(m)$('modal').querySelector('.dialog button').focus();
