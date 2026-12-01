@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Hat Fit Check</title>
+<!-- Dev-only: every hat from four angles, close up, to check the head never shows through. Open /dev/avatar-hats.html -->
+<style>body{margin:0;padding:12px;background:#EDE8DE;font:12px system-ui}.row{display:flex;gap:6px;align-items:center}img{display:block;background:#fff;border-radius:8px}b{width:90px}</style></head>
+<body><div id="out"></div>
+<script type="module">
+import {init,renderView} from '../src/app/avatar/avatar3d.js';
+import {OPTS,HEADS,CLOTH} from '../src/app/avatar/catalog.js';
+await init();
+const base={head:HEADS[0][2],eyes:'bead',mouth:'smile',brows:'soft',cheeks:'blush',hat:'none',hair:'none',beard:'none',glasses:'none',outfit:'tee',topColor:CLOTH[0][2],bottomColor:CLOTH[1][2],hatColor:CLOTH[4][2],hairColor:'#5B3A26'};
+const ids=(new URLSearchParams(location.search).get('hats')||OPTS.hat.map(h=>h[0]).join(',')).split(',');
+document.getElementById('out').innerHTML=ids.map(id=>`<div class="row"><b>${id}</b>${[0,.8,1.57,3.14].map(a=>`<img width="200" height="200" src="${renderView({...base,hat:id},{w:200,h:200,angle:a,ao:false,distance:4.4,target:1.62,camY:2.6})}">`).join('')}</div>`).join('');
+window.__ready=true;
+</script></body></html>
