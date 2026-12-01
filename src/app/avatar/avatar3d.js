@@ -177,7 +177,8 @@ function build(cfg, faceTex) {
   acc.position.copy(headLocal(new THREE.Vector3(0, HEAD.y, 0))); acc.scale.set(HEAD.a / .95, HEAD.top / .8, HEAD.c / .84);
   const covers = !['none', 'phones'].includes(cfg.hat);
   if (!covers) addHair(acc, cfg.hair, cfg.hairColor);
-  addHat(acc, cfg.hat, cfg.hatColor);
+  acc.updateMatrixWorld(true);
+  addHat(acc, cfg.hat, cfg.hatColor, makeFit(acc, headMesh, root));
   addBeard(P.head, cfg.beard, cfg.hairColor, surf, headLocal);
   addGlasses(P.head, cfg.glasses, surf, headLocal);
   return { root, P, byName };
@@ -189,17 +190,102 @@ function addHair(g, id, c) {
   if (id === 'puff') [[0, .8, 0, .42], [-.45, .64, .1, .34], [.45, .64, .1, .34], [-.25, .74, .36, .3], [.25, .74, .36, .3], [0, .68, -.4, .4], [-.52, .42, -.2, .3], [.52, .42, -.2, .3]]
     .forEach(([x, y, z, r]) => g.add(M(new THREE.SphereGeometry(r, 28, 20), m, [x, y, z])));
 }
-function addHat(g, id, c) {
+/* ---- hats fitted to the head
+   The head is a soft bun, not a sphere, so simple domes let its corners poke through. Fitted hats are
+   built by casting rays at the real head mesh and laying the fabric a set distance above the surface.
+   Shapes depend only on the (fixed) head, so each piece is built once and cached. */
+const FIT_CACHE = new Map(), DS = new Map();
+// fitted pieces are open shells: draw both faces so the inside of an edge never shows the head through it
+const both = m => { if (!DS.has(m)) { const c = m.clone(); c.side = THREE.DoubleSide; DS.set(m, c); } return DS.get(m); };
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function makeFit(acc, headMesh, root) {
+  const C = root.localToWorld(new THREE.Vector3(0, HEAD.y, 0)), rc = new THREE.Raycaster();
+  // the head surface in direction (theta from the top, phi around; phi 0 = front)
+  const dir = (th, ph) => new THREE.Vector3(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph));
+  const hit = d => { rc.set(C.clone().addScaledVector(d, 4), d.clone().negate()); const h = rc.intersectObject(headMesh, false)[0];
+    return h ? h.point : C.clone().add(new THREE.Vector3(d.x * HEAD.a, d.y * (d.y > 0 ? HEAD.top : .42), d.z * HEAD.c)); };
+  // the polar angle where the surface reaches height y (world) in direction phi
+  const thetaAt = (y, ph) => { let a = 0, b = 2.4; for (let k = 0; k < 18; k++) { const m = (a + b) / 2; hit(dir(m, ph)).y > y ? a = m : b = m; } return (a + b) / 2; };
+  const local = v => acc.worldToLocal(v.clone());
+  // head height (hat space) straight below a point (x, z) in hat space; -1 when it misses the head
+  const down = (x, z) => { rc.set(acc.localToWorld(new THREE.Vector3(x, 5, z)), new THREE.Vector3(0, -1, 0)); const h = rc.intersectObject(headMesh, false)[0]; return h ? local(h.point).y : -1; };
+  return { C, dir, hit, thetaAt, local, down, cached: (key, make) => { if (!FIT_CACHE.has(key)) FIT_CACHE.set(key, make()); return FIT_CACHE.get(key); } };
+}
+// A shell over the head from the crown down to rim(phi) (world height), off(t, phi) above the surface;
+// t runs 0 (top) to 1 (rim). The last row tucks into the head so no edge shows from below.
+function fitShell(fit, { rim, off, t0 = 0, t1 = 1, nU = 72, nV = 30, tuck = true }) {
+  const pos = [], uv = [], idx = [], rows = nV + (tuck ? 1 : 0);
+  const thMax = []; for (let i = 0; i < nU; i++) thMax.push(fit.thetaAt(rim(i / nU * Math.PI * 2), i / nU * Math.PI * 2));
+  for (let j = 0; j <= rows; j++) {
+    const t = t0 + (t1 - t0) * Math.min(1, j / nV), tucked = j > nV;
+    for (let i = 0; i <= nU; i++) {
+      const ph = i / nU * Math.PI * 2, th = Math.max(1e-3, t * thMax[i % nU]), d = fit.dir(th, ph);
+      const w = fit.hit(d).addScaledVector(d, tucked ? -.02 : off(t, ph)), l = fit.local(w);
+      pos.push(l.x, l.y, l.z); uv.push(i / nU * 6, t * 3);
+    }
+  }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < nU; i++) { const a = j * (nU + 1) + i, b = a + nU + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// A brim: a thin closed slab from the head (rim height) outward. len(phi) = width (0 = none), drop(s, phi) = how far it bends down.
+function fitBrim(fit, { rim, off = .03, len, drop, thick = .035, ph0 = 0, ph1 = Math.PI * 2, nU = 72, nV = 6, collar = .05 }) {
+  const top = [], bot = [];
+  for (let i = 0; i <= nU; i++) {
+    const ph = ph0 + (ph1 - ph0) * i / nU, d = fit.dir(fit.thetaAt(rim(ph), ph), ph), p0 = fit.hit(d).addScaledVector(d, off);
+    const out = new THREE.Vector3(p0.x - fit.C.x, 0, p0.z - fit.C.z).normalize(), L = len(ph);
+    for (let j = 0; j <= nV; j++) {
+      const s = j / nV, p = p0.clone().addScaledVector(out, L * s); p.y -= drop(s, ph);
+      if (j === 0) { top.push(p.clone().addScaledVector(out, -.04).add(new THREE.Vector3(0, collar, 0))); bot.push(fit.hit(d).addScaledVector(d, -.03)); continue; }   // up under the crown / into the head
+      top.push(p); bot.push(p.clone().add(new THREE.Vector3(0, -thick, 0)));
+    }
+  }
+  const pos = [], uv = [], idx = [], W = nV + 1, n = top.length, add = (arr, flip) => { const o = pos.length / 3;
+    arr.forEach((v, k) => { const l = fit.local(v); pos.push(l.x, l.y, l.z); uv.push(Math.floor(k / W) / nU * 6, (k % W) / nV); });
+    for (let i = 0; i < nU; i++) for (let j = 0; j < nV; j++) { const a = o + i * W + j, b = a + W; flip ? idx.push(a, a + 1, b, a + 1, b + 1, b) : idx.push(a, b, a + 1, a + 1, b, b + 1); } };
+  add(top, false); add(bot, true);
+  // outer edge
+  const o = pos.length / 3; for (let i = 0; i <= nU; i++) [top[i * W + nV], bot[i * W + nV]].forEach(v => { const l = fit.local(v); pos.push(l.x, l.y, l.z); uv.push(i / nU * 6, 0); });
+  for (let i = 0; i < nU; i++) { const a = o + i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+// The lowest a flat brim of radius r (hat space, ellipse z .9) can sit without touching the head.
+function seatY(fit, r) { let y = -1; for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2; y = Math.max(y, fit.down(Math.sin(a) * r, Math.cos(a) * r * .9)); } return y; }
+function addHat(g, id, c, fit) {
   const m = mat(c), d = mat(shadeHex(c, -.08));
   const dome = (sy, y = .2) => M(new THREE.SphereGeometry(.97, 56, 24, 0, Math.PI * 2, 0, Math.PI / 2), m, [0, y, 0], [0, 0, 0], [1, sy, .9]);
-  if (id === 'beanie') { g.add(dome(.68)); g.add(M(new THREE.TorusGeometry(.95, .11, 16, 64), d, [0, .22, 0], [Math.PI / 2, 0, 0], [1, .9, 1])); g.add(M(new THREE.SphereGeometry(.16, 24, 18), mat('#F4F1EA', { sheen: 1, kind: 'plain' }), [0, .9, 0])); }
-  if (id === 'cap') { g.add(dome(.62, .22)); g.add(M(new THREE.CylinderGeometry(.6, .6, .05, 40, 1, false, -Math.PI / 2, Math.PI), d, [0, .26, .64], [.14, 0, 0], [1, 1, .9])); g.add(M(new THREE.SphereGeometry(.06, 16, 12), d, [0, .82, 0])); }
+  const up = new THREE.Vector3(0, 1, 0), topAt = h => fit.local(fit.hit(up).addScaledVector(up, h));
+  const ball = (r, color, at, opts) => { const o = M(new THREE.SphereGeometry(r, 32, 24), mat(color, opts), [at.x, at.y, at.z]); o.scale.set(1, acc0.x / acc0.y, 1); return o; };
+  const acc0 = g.scale;
+  if (id === 'beanie') {
+    // knit dome with a slight slouch, a folded ribbed cuff and a pom-pom
+    const rim = ph => 1.64 + .06 * Math.cos(ph);
+    const cuff = t => smooth(.68, .74, t);
+    g.add(M(fit.cached('beanie', () => fitShell(fit, { rim, off: (t, ph) => .045 + .13 * (1 - t) ** 2 + .006 * Math.cos(ph * 48) * (1 - cuff(t)) + cuff(t) * (.05 + .014 * (.5 + .5 * Math.cos(ph * 44))) })), both(m)));
+    const pom = new THREE.Group(); g.add(pom); const top = topAt(.25);
+    [[0, 0, 0, .19], [.07, .05, .04, .11], [-.07, .04, -.03, .11], [.02, .07, -.07, .1], [-.04, .08, .06, .1]].forEach(([x, y, z, r]) => pom.add(ball(r, '#F4F1EA', top.clone().add(new THREE.Vector3(x, y, z)), { sheen: 1, rough: 1, kind: 'fabric' })));
+  }
+  if (id === 'cap') {
+    // six-panel crown with seams and a button, and a curved front peak
+    const rim = ph => 1.67 + .085 * Math.cos(ph), off = (t) => .035 + .015 * (1 - t);
+    g.add(M(fit.cached('cap', () => fitShell(fit, { rim, off })), both(m)));
+    fit.cached('capSeams', () => [Math.PI / 6, Math.PI / 2, 5 * Math.PI / 6, -Math.PI / 6, -Math.PI / 2, -5 * Math.PI / 6].map(ph => {
+      const tm = fit.thetaAt(rim(ph), ph), pts = [];
+      for (let k = 1; k <= 16; k++) { const t = k / 16 * .97, d = fit.dir(t * tm, ph); pts.push(fit.local(fit.hit(d).addScaledVector(d, off(t) + .004))); }
+      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, .014, 6, false);
+    })).forEach(geo => g.add(M(geo, d)));
+    g.add(ball(.075, shadeHex(c, -.08), topAt(.06), {}));
+    g.add(M(fit.cached('capBrim', () => fitBrim(fit, { rim, off: .035, ph0: -1.1, ph1: 1.1, nU: 48, nV: 8,
+      len: ph => .44 * Math.max(0, Math.cos(ph * 1.42)) ** .5, drop: (s, ph) => .05 * s * s + .09 * s * Math.abs(Math.sin(ph)) })), d));
+  }
   if (id === 'beret') { g.add(M(new THREE.SphereGeometry(.92, 48, 24), m, [-.08, .62, 0], [0, 0, .2], [1.05, .26, 1])); g.add(M(new THREE.CapsuleGeometry(.03, .08, 4, 8), d, [-.2, .9, 0], [0, 0, .3])); }
   if (id === 'bucket') {
-    g.add(M(new THREE.CylinderGeometry(.66, .86, .5, 48), m, [0, .66, 0], [0, 0, 0], [1, 1, .92]));
-    g.add(M(new THREE.SphereGeometry(.66, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2), m, [0, .9, 0], [0, 0, 0], [1, .25, .92]));
-    g.add(M(new THREE.CylinderGeometry(1.2, 1.25, .05, 56), d, [0, .42, 0], [.05, 0, 0], [1, 1, .95]));
-    g.add(M(new THREE.TorusGeometry(.83, .035, 8, 48), mat('#36383D'), [0, .5, 0], [Math.PI / 2, 0, 0], [1, .92, 1]));
+    // soft crown, a dark band and a brim that slopes down all round
+    const rim = ph => 1.7 + .02 * Math.cos(ph), off = t => .055 + .09 * (1 - t) ** 1.5;
+    g.add(M(fit.cached('bucket', () => fitShell(fit, { rim, off })), both(m)));
+    g.add(M(fit.cached('bucketBand', () => fitShell(fit, { rim, off: t => off(t) + .014, t0: .8, nV: 6, tuck: false })), both(mat('#36383D', { rough: .6, kind: 'plain' }))));
+    g.add(M(fit.cached('bucketBrim', () => fitBrim(fit, { rim, off: .055, len: () => .33, drop: s => .1 * s + .04 * s * s })), both(d)));
   }
   if (id === 'phones') {
     g.add(M(new THREE.TorusGeometry(1, .07, 14, 48, Math.PI), mat('#36383D', { rough: .5, sheen: .2, kind: 'plain' }), [0, .02, 0]));
@@ -213,10 +299,14 @@ function addHat(g, id, c) {
     [.25, .5].forEach(y => hg.add(M(new THREE.TorusGeometry(.42 * (1 - (y + .04) / .92) + .012, .02, 8, 32), mat('#F4F1EA'), [0, y, 0], [Math.PI / 2, 0, 0])));
   }
   if (id === 'tophat') {
-    const blk = mat('#24252A', { rough: .55, sheen: .5, kind: 'plain' }), hg = new THREE.Group(); hg.position.set(.04, .6, 0); hg.rotation.z = -.08; g.add(hg);
-    hg.add(M(new THREE.CylinderGeometry(.84, .84, .05, 56), blk, [0, 0, 0], [0, 0, 0], [1, 1, .9]));
-    hg.add(M(new THREE.CylinderGeometry(.5, .47, .8, 48), blk, [0, .42, 0], [0, 0, 0], [1, 1, .9]));
-    hg.add(M(new THREE.CylinderGeometry(.485, .48, .14, 48), m, [0, .1, 0], [0, 0, 0], [1, 1, .9]));
+    // fitted base so it sits on the head, a narrow brim curling up at the sides, a tall crown and a band
+    const blk = mat('#24252A', { rough: .55, sheen: .5, kind: 'plain' }), rim = ph => 1.72 + .02 * Math.cos(ph);
+    g.add(M(fit.cached('topBase', () => fitShell(fit, { rim, off: () => .04 })), both(blk)));
+    g.add(M(fit.cached('topBrim', () => fitBrim(fit, { rim, off: .04, len: () => .26, drop: (s, ph) => -.1 * s * s * Math.sin(ph) ** 2 + .02 * s * Math.cos(ph) ** 2 })), both(blk)));
+    const hg = new THREE.Group(); hg.position.set(0, topAt(0).y - .42, 0); g.add(hg);
+    hg.add(M(new THREE.CylinderGeometry(.6, .56, 1.1, 56), blk, [0, .55, 0], [0, 0, 0], [1, 1, .9]));
+    hg.add(M(new THREE.CylinderGeometry(.605, .6, .03, 56), blk, [0, 1.1, 0], [0, 0, 0], [1, 1, .9]));
+    hg.add(M(new THREE.CylinderGeometry(.585, .58, .16, 56, 1, true), m, [0, .52, 0], [0, 0, 0], [1, 1, .9]));
   }
   if (id === 'santa') {
     const hg = new THREE.Group(); hg.position.y = .52; g.add(hg);
@@ -225,11 +315,14 @@ function addHat(g, id, c) {
     hg.add(M(new THREE.SphereGeometry(.17, 24, 18), FUR(), [.75, 1.2, 0]));
   }
   if (id === 'wizard') {
-    const pm = mat('#4B3A8C'), hg = new THREE.Group(); hg.position.y = .48; g.add(hg);
-    hg.add(M(new THREE.CylinderGeometry(1.25, 1.28, .05, 64), pm, [0, 0, 0], [.04, 0, 0], [1, 1, .95]));
-    hg.add(M(bentCone(.66, 1.6, -.55), pm, [0, .8, 0], [0, 0, 0], [1, 1, .92]));
-    hg.add(M(new THREE.TorusGeometry(.64, .04, 10, 48), GOLD(), [0, .1, 0], [Math.PI / 2, 0, 0], [1, .92, 1]));
-    const st = starGeo(.1); [[.1, .5, .46, 1.2], [-.22, .85, .33, .9], [.12, 1.15, .22, .7]].forEach(([x, y, z, sc]) => { const o = M(st, GOLD(), [x, y, z]); o.scale.setScalar(sc); hg.add(o); });
+    // fitted base so the wide brim hugs the head, then the bent cone, a gold band and stars
+    const pm = mat('#4B3A8C'), rim = ph => 1.69 + .03 * Math.cos(ph), off = () => .045;
+    g.add(M(fit.cached('wizBase', () => fitShell(fit, { rim, off })), both(pm)));
+    g.add(M(fit.cached('wizBand', () => fitShell(fit, { rim, off: () => .058, t0: .82, nV: 6, tuck: false })), both(GOLD())));
+    g.add(M(fit.cached('wizBrim', () => fitBrim(fit, { rim, off: .045, len: () => .53, drop: (s, ph) => .03 * s + (.06 + .04 * Math.sin(ph * 3)) * s * s })), both(pm)));
+    const hg = new THREE.Group(); hg.position.y = topAt(0).y - .34; g.add(hg);
+    hg.add(M(bentCone(.62, 1.6, -.55), pm, [0, .8, 0], [0, 0, 0], [1, 1, .92]));
+    const st = starGeo(.1); [[.1, .5, .44, 1.2], [-.22, .85, .31, .9], [.12, 1.15, .2, .7]].forEach(([x, y, z, sc]) => { const o = M(st, GOLD(), [x, y, z]); o.scale.setScalar(sc); hg.add(o); });
   }
   if (id === 'crown') {
     const gm = GOLD(), hg = new THREE.Group(); hg.position.y = .62; g.add(hg);
