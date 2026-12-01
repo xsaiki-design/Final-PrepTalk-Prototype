@@ -78,6 +78,21 @@ const T={
    {meta:'Longest pause: 3 seconds',items:[{text:'You kept going without long stops. Linking words like “another reason is” helped.'}]},
    {meta:'{actual} actual vs {target} target',items:[{text:'You finished close to your planned length.'}]}]}
 };
+// Q&A practice: questions asked after the talk, by kind of talk (sample content).
+const QA={research:['How did you choose who took part in your study?','What would you do differently if you ran it again?','How do your findings compare with earlier work?'],
+ pitch:['Who would be your very first customer?','What would it cost to build the first version?','What happens if a bigger company copies your idea?'],
+ demo:['Does this work on a phone as well?','What happens if someone makes a mistake halfway through?','What would you build next?'],
+ prompt:['Why does this topic matter to you?','What would surprise people most about it?','Can you give one more example?']};
+const QA_NOTES=['Answered in 34 sec. You opened with a direct answer, which is what the audience wants.','Answered in 61 sec. Lead with your answer, then the reason: you started with background.','You paused for 2 sec before answering. That reads as thoughtful, not unsure.'];
+// Group practice: a colour per presenter, and sample speaking shares (%) and score offsets.
+const PCOL=['#2F6F5E','#D2694A','#5E86B5','#8A79AF','#B8892A'];
+const SHARE={2:[56,44],3:[45,30,25],4:[34,24,22,20],5:[28,22,18,17,15]};
+const POFF=[4,-3,1,-5,2];
+const PNOTES=[{t:'00:35',text:'Clear opening: you said what the talk is about in one sentence.'},{t:'01:50',text:'Your pace rose to 172 WPM in the results. Slow down when you show numbers.'},
+ {t:'02:40',text:'Two “um”s before your demo step. A one-second pause sounds more confident.'},{t:'03:30',text:'Strong close: you summed up your part and named the next speaker.'},{t:'04:05',text:'You read from the slide for 20 seconds. Look up after each line.'}];
+const pname=i=>`Presenter ${i+1}`;
+const ptag=i=>`<span class="ptag" style="--pc:${PCOL[i]}"><i></i>${pname(i)}</span>`;
+const speakBar=n=>`<div class="speakbar" role="img" aria-label="Speaking time: ${SHARE[n].map((v,i)=>pname(i)+' '+v+'%').join(', ')}">${SHARE[n].map((v,i)=>`<i style="flex:${v};background:${PCOL[i]}"></i>`).join('')}</div>`;
 // Topics for Quick practice, for people without a talk of their own.
 const PROMPTS=['Talk about your favourite animal','Describe your perfect weekend','Teach us a hobby you love','Convince us to try your favourite food','Tell the story of a trip you remember','Explain how to make your go-to snack','What would you do with a free day tomorrow?','Describe a film you could watch again and again'];
 // What each skill score is built from. Shown by "How we score this" on a session.
@@ -89,6 +104,9 @@ const HOW={
  'Timing and pacing':['Your total time against your planned length','Time spent in each section (problem, solution, ask)','Speaking rate across the talk'],
  'Demo narration and orientation':[{text:'Share of on-screen actions you describe while they happen',noVideo:null},'Silences longer than 5 seconds during an action','Telling viewers what they are about to see'],
  'Flow':['Pauses longer than 3 seconds','Filler words per minute','How smoothly you move from one point to the next'],
+ 'Cohesiveness':['How smoothly each presenter hands over to the next','Whether everyone uses the same words for the main ideas','Gaps or repeats between sections'],
+ 'Speaking balance':['Each presenter’s share of the speaking time','Whether one person answers most of the questions'],
+ 'Q&A':['How quickly you get to a direct answer','Answer length: 20 to 45 seconds works best','Pauses and filler words while you think'],
  'Step pacing':['Average time each demo step stays on screen','Steps that run much longer or shorter than the rest','A short hold after each result so viewers can see it']};
 const WEEKS=['Jun 5','Jun 12','Jun 19','Jun 26'];
 const LOOKS={hair:['None','Long','Short','Spiky'],glasses:['None','Round','Shades','Square'],hat:['None','Top hat','Cap','Headphones'],outfit:['Plain top','Hoodie','Blazer','Collar shirt']};
@@ -101,10 +119,10 @@ const LEVEL_REWARDS=['Your profile and avatar','Glasses for your avatar','Hats f
 const lvlOf=xp=>{let n=1;LEVELS.forEach((t,i)=>{if(xp>=t)n=i+1});const cur=LEVELS[n-1],next=LEVELS[n]??null;return {n,cur,next,pct:next?(xp-cur)/(next-cur)*100:100,toGo:next?next-xp:0}};
 
 let sid=0;
-const sess=(name,type,date,score,len,video=false)=>({id:++sid,name,type,date,score,len,video});
-const S={screen:'home',name:'Eiqan Ahmed',xp:420,streak:2,reviews:3,type:null,length:5,video:0,rec:'idle',secs:0,entered:false,
-  sessions:[sess('Final research talk','research','Jun 26',77,8,true),sess('App walkthrough','demo','Jun 22',76,5,true),sess('Thesis update','research','Jun 18',72,10),sess('Startup pitch v2','pitch','Jun 17',81,4,true),
-   sess('Methods section','research','Jun 15',68,6),sess('Startup pitch v1','pitch','Jun 12',74,4),sess('Sprint demo','demo','Jun 9',71,5),sess('Lit review dry run','research','Jun 3',62,7)],
+const sess=(name,type,date,score,len,video=false,more)=>({id:++sid,name,type,date,score,len,video,group:1,qa:false,...more});
+const S={screen:'home',name:'Eiqan Ahmed',xp:420,streak:2,reviews:3,type:null,length:5,video:0,group:1,groupN:3,qa:0,phase:'talk',qn:0,speaker:0,segs:[],mode:'all',rec:'idle',secs:0,entered:false,
+  sessions:[sess('Final research talk','research','Jun 26',77,8,true),sess('Capstone group pitch','pitch','Jun 24',79,6,true,{group:3,qa:true}),sess('App walkthrough','demo','Jun 22',76,5,true),sess('Team demo rehearsal','demo','Jun 20',74,8,false,{group:2}),sess('Thesis update','research','Jun 18',72,10),sess('Startup pitch v2','pitch','Jun 17',81,4,true),
+   sess('Methods section','research','Jun 15',68,6),sess('Thesis Q&A run','research','Jun 14',70,8,false,{qa:true}),sess('Startup pitch v1','pitch','Jun 12',74,4),sess('Sprint demo','demo','Jun 9',71,5),sess('Lit review dry run','research','Jun 3',62,7)],
   cur:null,from:'history',q:'',show:{research:true,pitch:true,demo:true,prompt:true},renaming:false,bonus:false,modal:null,pending:null,leaveOK:false,
   editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'hair',hair:0,glasses:0,hat:0,outfit:0,skin:1,hairc:0,top:0,bgc:0,badgeDates:{},prompt:0,celebrate:[]};
 
@@ -192,7 +210,21 @@ const fmtTime=v=>{const[h,m]=(v||'10:00').split(':').map(Number);return (h%12||1
 const remWhen=()=>{const r=S.rem;return r.freq=='hourly'?'Every hour':(r.freq=='daily'?'Daily':r.day)+' at '+fmtTime(r.time)};
 // A session's skill scores follow its overall score.
 // [name, score, icon, index into detail]; skills that need video are left out of audio-only sessions.
-const partsOf=s=>{const t=T[s.type],d=s.score-t.score;return t.parts.map(([n,v,ic,vid],i)=>[n,Math.max(0,Math.min(100,v+d)),ic,i,vid]).filter(p=>s.video||!p[4])};
+const cl=v=>Math.max(0,Math.min(100,v));
+const partsOf=s=>{const t=T[s.type],d=s.score-t.score;return [...t.parts.map(([n,v,ic,vid],i)=>[n,cl(v+d),ic,i,vid]).filter(p=>s.video||!p[4]),
+  ...(s.group>1?[['Cohesiveness',cl(s.score-2),'people','coh'],['Speaking balance',s.group==2?84:cl(s.score-8),'steps','bal']]:[]),
+  ...(s.qa?[['Q&A',cl(s.score-4),'bubble','qa']]:[])]};
+// Notes for the group and Q&A skills; the talk's own skills keep theirs in T.
+const detOf=(s,i)=>typeof i=='number'?T[s.type].detail[i]:{
+  qa:{meta:`${QA[s.type].length} questions · average answer 41 sec`,items:QA[s.type].map((q,j)=>({t:`Q${j+1}`,label:`“${q}”`,text:QA_NOTES[j%3],who:s.group>1?j%s.group:null}))},
+  coh:{meta:`${s.group-1} handoff${s.group>2?'s':''} · longest gap 4 sec`,items:[{t:'02:10',text:`The handoff from ${pname(0)} to ${pname(1)} had a 4-second silence. Name the next speaker and their part as you hand over.`},{text:'Everyone used the same words for the main idea, so the talk felt like one story.'}]},
+  bal:{meta:SHARE[s.group].map((v,j)=>`${pname(j)} ${v}%`).join(' · '),items:[{text:s.group==2?'A fairly even split. Keep it that way.':`${pname(0)} spoke for ${SHARE[s.group][0]}% of the talk. Aim for a more even split, or give one section to someone else.`}]}}[i];
+const modeLabel=s=>(s.group>1?` · Group of ${s.group}`:'')+(s.qa?' · Q&A':'');
+const pscore=(s,k)=>cl(s.score+POFF[k]);
+// Group and Q&A practices are compared with the last practice of the same kind.
+const cmpLine=s=>{const f=s.group>1?x=>x.group>1:s.qa?x=>x.qa:null,p=f&&S.sessions.find(x=>x!==s&&f(x));if(!p)return '';const d=s.score-p.score;
+  return `<p class="small cmp" data-testid="compare">${s.group>1?'Compared with your last group practice':'Compared with your last practice with Q&A'} (${esc(p.name)}): <b>${d>=0?'+':''}${d}</b></p>`};
+const presRows=(s,notes)=>`<div class="pres">${SHARE[s.group].map((v,k)=>`<div class="prow2" style="--pc:${PCOL[k]}"><div class="rowb">${ptag(k)}${score(pscore(s,k))}</div><span class="small">Spoke for ${v}% of the talk</span>${notes?`<p><span class="tc">${PNOTES[k].t}</span> ${PNOTES[k].text}</p>`:''}</div>`).join('')}</div>`;
 // Feedback text for this session: video sessions get it all; audio-only ones get noVideo where set (null hides it).
 const fb=(s,text,noVideo)=>s.video||noVideo===undefined?text:noVideo;
 const recLabel=s=>s.video?'Audio + video':'Audio only';
@@ -206,13 +238,15 @@ const xpBlock=()=>{const L=lvlOf(S.xp);return `<div class="xp"><div class="rowb"
 const WAVE=[10,22,8,30,18,44,26,36,14,40,20,34,12,46,24,38,16,42,22,30,10,36,18,44,14,28,20,40,12,32,8,24,14,30,10,22];
 
 /* ---------- practice history: search and type filters ---------- */
-const visible=()=>{const q=S.q.trim().toLowerCase();return S.sessions.filter(s=>S.show[s.type]&&(!q||(s.name+' '+T[s.type].name+' '+s.date).toLowerCase().includes(q)))};
-const histRows=()=>{const v=visible();return v.length?`<div class="rows">${v.map(s=>nrow({tone:T[s.type].tone,icon:T[s.type].icon,title:esc(s.name),sub:`${T[s.type].name} · ${s.date}`,right:score(s.score),attr:`data-open="${s.id}" data-testid="history-session"`})).join('')}</div>`
+const MODES={all:['All',()=>true],solo:['Solo',s=>s.group<2],group:['Group',s=>s.group>1],qa:['With Q&A',s=>s.qa]};
+const visible=()=>{const q=S.q.trim().toLowerCase();return S.sessions.filter(s=>S.show[s.type]&&MODES[S.mode][1](s)&&(!q||(s.name+' '+T[s.type].name+' '+s.date+modeLabel(s)).toLowerCase().includes(q)))};
+const histRows=()=>{const v=visible();return v.length?`<div class="rows">${v.map(s=>nrow({tone:T[s.type].tone,icon:T[s.type].icon,title:esc(s.name),sub:`${T[s.type].name} · ${s.date}${modeLabel(s)}`,right:score(s.score),attr:`data-open="${s.id}" data-testid="history-session"`})).join('')}</div>`
   :`<p class="empty">No sessions match. Try another word, or tick more types.</p>`};
-const filtered=()=>!!S.q.trim()||Object.values(S.show).includes(false);
+const filtered=()=>!!S.q.trim()||S.mode!='all'||Object.values(S.show).includes(false);
 const histCount=()=>`Showing ${visible().length} of ${S.sessions.length}`;
 function refreshHistory(){$('histList').innerHTML=histRows();$('histCount').textContent=histCount();$('histClear').hidden=!filtered();
-  document.querySelectorAll('[data-act=toggleType]').forEach(b=>b.setAttribute('aria-pressed',S.show[b.dataset.type]))}
+  document.querySelectorAll('[data-act=toggleType]').forEach(b=>b.setAttribute('aria-pressed',S.show[b.dataset.type]));
+  document.querySelectorAll('[data-act=setMode]').forEach(b=>b.setAttribute('aria-pressed',S.mode==b.dataset.m))}
 
 /* ---------- screens ---------- */
 const screens={
@@ -232,6 +266,7 @@ const screens={
   return head(`${S.sessions.length} sessions`,'Practice history')+
   `<div class="filters"><label class="search">${I(P.search)}<input id="histQ" type="search" placeholder="Search sessions" value="${esc(S.q)}" aria-label="Search sessions"></label>
    <div class="chips" role="group" aria-label="Filter by type">${Object.entries(T).map(([k,t])=>`<button data-act="toggleType" data-type="${k}" data-testid="filter-${k}" aria-pressed="${S.show[k]}"><span class="sw" style="--tone:var(--${t.tone})"></span>${t.short}</button>`).join('')}</div>
+   <div class="seg" role="group" aria-label="Practice mode">${Object.entries(MODES).map(([k,[l]])=>`<button data-act="setMode" data-m="${k}" data-testid="mode-${k}" aria-pressed="${S.mode==k}">${l}</button>`).join('')}</div>
    <div class="rowb"><p class="small" id="histCount" role="status">${histCount()}</p><button class="link" id="histClear" data-act="clearFilters" ${filtered()?'':'hidden'}>Clear filters</button></div></div>
   <div id="histList">${histRows()}</div>`;
  },
@@ -239,11 +274,12 @@ const screens={
  session(){
   const s=S.cur,t=T[s.type],parts=partsOf(s);
   return back(S.from,S.from=='results'?'Results':'Practice history')+
-  `<div class="head"><span class="eyebrow">${t.name} · ${s.date} · ${recLabel(s)}</span>${titleRow(s)}</div>
-  <div class="hero" style="grid-template-columns:auto minmax(0,1fr)"><span class="num" style="font-size:88px;letter-spacing:-.03em">${s.score}</span><p class="small" style="padding-bottom:10px">out of 100, across all skill areas</p></div>`+audioNote(s)+`<p class="small hint">${I(P.info,15)} Tap the info icon next to a skill to see how it's scored.</p>`+
-  parts.map(([n,v,ic,i])=>{const d=t.detail[i],meta=fb(s,d.meta,d.metaNoVideo),items=d.items.map(it=>({...it,text:fb(s,it.text,it.noVideo)})).filter(it=>it.text);return `<section class="sec" id="sec-${i}"><div class="rows">${nrow({tone:t.tone,icon:ic,title:`${n}<button class="info" data-act="howScore" data-skill="${n}" data-testid="how-we-score" aria-label="How we score ${n}">${I(P.info,18)}</button>`,extra:line(v),right:score(v)})}</div>
+  `<div class="head"><span class="eyebrow">${t.name} · ${s.date}${modeLabel(s)} · ${recLabel(s)}</span>${titleRow(s)}</div>
+  <div class="hero" style="grid-template-columns:auto minmax(0,1fr)"><span class="num" style="font-size:88px;letter-spacing:-.03em">${s.score}</span><p class="small" style="padding-bottom:10px">${s.group>1?'group grade out of 100, for the whole talk':'out of 100, across all skill areas'}</p></div>`+cmpLine(s)+audioNote(s)+
+  (s.group>1?`<section class="sec"><h2 class="eyebrow">Who spoke when</h2>${speakBar(s.group)}<div class="rowb small"><span>0:00</span><span>${timing('{actual}',s.len)}</span></div>${presRows(s,true)}</section>`:'')+`<p class="small hint">${I(P.info,15)} Tap the info icon next to a skill to see how it's scored.</p>`+
+  parts.map(([n,v,ic,i])=>{const d=detOf(s,i),meta=fb(s,d.meta,d.metaNoVideo),items=d.items.map(it=>({...it,text:fb(s,it.text,it.noVideo)})).filter(it=>it.text);return `<section class="sec" id="sec-${i}"><div class="rows">${nrow({tone:t.tone,icon:ic,title:`${n}<button class="info" data-act="howScore" data-skill="${n}" data-testid="how-we-score" aria-label="How we score ${n}">${I(P.info,18)}</button>`,extra:line(v),right:score(v)})}</div>
    ${meta?`<p class="small meta">${timing(meta,s.len)}</p>`:''}
-   <div class="notes">${items.map(it=>`<div class="note">${it.t?`<span class="tc">${it.t}</span>`:''}<p>${it.label?`<b>${it.label}.</b> `:''}${it.text}</p>${it.replay?`<button class="replay" data-act="replay" data-at="${it.replay}" data-testid="replay-${it.replay.replace(/\W+/g,'')}">${I(P.play,14)}Replay my recording</button>`:''}</div>`).join('')}</div></section>`}).join('')+
+   <div class="notes">${items.map(it=>`<div class="note">${it.t?`<span class="tc">${it.t}</span>`:''}<p>${it.label?`<b>${it.label}${/[?”]$/.test(it.label)?'':'.'}</b> `:''}${it.who!=null?ptag(it.who)+' ':''}${it.text}</p>${it.replay?`<button class="replay" data-act="replay" data-at="${it.replay}" data-testid="replay-${it.replay.replace(/\W+/g,'')}">${I(P.play,14)}Replay my recording</button>`:''}</div>`).join('')}</div></section>`}).join('')+
   `<section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t,s)}</section>
   <button class="btn primary" data-act="again">Practise this talk again</button>`;
  },
@@ -254,27 +290,37 @@ const screens={
  practice(){
   const t=T[S.type],r=S.rec,started=r!='idle'||S.secs>0;
   const what=S.video?'video and audio':'audio';
-  const say={idle:`Tap to start. PrepTalk will record ${what}.`,on:`Recording ${what}. Tap to pause.`,paused:'Paused. Tap to resume.',review:'Reviewing your practice…'}[r];
+  const qaNow=S.phase=='qa',say=qaNow&&r!='review'?`Q&A: question ${S.qn+1} of 3. Answer out loud, then tap ${S.qn<2?'Next question':'Finish'}.`
+    :{idle:`Tap to start. PrepTalk will record ${what}.`,on:`Recording ${what}. Tap to pause.`,paused:'Paused. Tap to resume.',review:'Reviewing your practice…'}[r];
+  // The right-hand button: Finish, or with Q&A on, Start Q&A (the talk is over), then Next question.
+  const nextBtn=S.qa&&!qaNow?['startQa','start-qa','Start Q&A']:qaNow&&S.qn<2?['nextQ','next-question','Next question']:['finish','finish-practice','Finish'];
   return back('choose','Choose a talk')+head('Step 2 of 3',t.name,t.tip)+
   (S.type=='prompt'?`<div class="prompt-card"><span class="small">Your topic</span><p id="promptText">${PROMPTS[S.prompt]}</p><button class="link" data-act="shuffle" data-testid="shuffle-prompt" ${started?'disabled':''}>${I(P.shuffle,16)}Shuffle</button></div>`:'')+
   `<div class="setup">`+field('Planned length',`<div class="stepper"><button data-act="lenStep" data-d="-1" aria-label="One minute less">${I(P.minus)}</button>
     <label for="lenIn"><input id="lenIn" data-testid="planned-length" type="number" inputmode="numeric" min="1" max="120" step="1" value="${S.length}"><span class="small">min</span></label>
     <button data-act="lenStep" data-d="1" aria-label="One minute more">${I(P.plus)}</button></div>`)+
   field('Recording',`<div class="seg" role="group" aria-label="Recording">${[[0,'Audio only'],[1,'Audio + video']].map(([v,l])=>`<button data-set="video:${v}" data-testid="rec-${v?'video':'audio'}" aria-pressed="${S.video==v}" ${started?'disabled':''}>${l}</button>`).join('')}</div>
-    <p class="small">${I(P.mic,14)} Audio is always recorded. ${S.video?'Video adds eye contact and gaze feedback.':'Add video for eye contact and gaze feedback.'}</p>`)+`</div>
-  <div class="recorder">${S.video?`<div class="cam${r=='on'?' live':''}" data-testid="camera">${I(P.user,56,1.25)}${r=='on'?'<span class="rec-badge"><i></i>REC · video</span>':`<span class="cam-label">Camera ${r=='paused'?'paused':'preview'}</span>`}</div>`:''}<div class="wave${r=='on'?' on':''}" id="wave">${WAVE.map(h=>`<i style="height:${h}px"></i>`).join('')}</div></div>
+    <p class="small">${I(P.mic,14)} Audio is always recorded. ${S.video?'Video adds eye contact and gaze feedback.':'Add video for eye contact and gaze feedback.'}</p>`)+
+  field('Who’s presenting',`<div class="seg" role="group" aria-label="Who’s presenting"><button data-set="group:1" data-testid="solo" aria-pressed="${S.group<2}" ${started?'disabled':''}>Just me</button><button data-set="group:${S.groupN}" data-testid="group" aria-pressed="${S.group>1}" ${started?'disabled':''}>Group</button></div>
+    ${S.group>1?`<div class="grp"><span class="small">Presenters</span><div class="mini-step"><button data-act="grpStep" data-d="-1" aria-label="One presenter fewer" ${started||S.group<=2?'disabled':''}>${I(P.minus,16)}</button><b data-testid="group-size">${S.group}</b><button data-act="grpStep" data-d="1" aria-label="One presenter more" ${started||S.group>=5?'disabled':''}>${I(P.plus,16)}</button></div></div>
+    <div class="ptags">${Array.from({length:S.group},(_,i)=>ptag(i)).join('')}</div>
+    <p class="small">PrepTalk tells voices apart and colours each presenter’s part. Tap a name while recording if it gets one wrong.</p>`:''}`)+
+  field('Q&A practice',`<div class="seg" role="group" aria-label="Q&A practice"><button data-set="qa:0" data-testid="qa-off" aria-pressed="${!S.qa}" ${started?'disabled':''}>Off</button><button data-set="qa:1" data-testid="qa-on" aria-pressed="${!!S.qa}" ${started?'disabled':''}>On</button></div>
+    <p class="small">${S.qa?'When your talk is over, tap <b>Start Q&A</b>. PrepTalk asks 3 questions about it.':'Turn on to answer audience questions after your talk.'}</p>`)+`</div>
+  <div class="recorder">${qaNow?`<div class="qa-card" id="qaCard" data-testid="qa-question"><span class="small">Question ${S.qn+1} of 3 · about your talk</span><p>${QA[S.type][S.qn]}</p></div>`:''}${S.group>1&&r!='idle'?`<div class="speakers"><span class="small">Speaking now</span><div>${Array.from({length:S.group},(_,i)=>`<button data-act="speaker" data-i="${i}" data-testid="speaker" aria-pressed="${S.speaker==i}" style="--pc:${PCOL[i]}">${pname(i)}</button>`).join('')}</div></div>`:''}${S.video?`<div class="cam${r=='on'?' live':''}" data-testid="camera">${I(P.user,56,1.25)}${r=='on'?'<span class="rec-badge"><i></i>REC · video</span>':`<span class="cam-label">Camera ${r=='paused'?'paused':'preview'}</span>`}</div>`:''}<div class="wave${r=='on'?' on':''}" id="wave" style="--pc:${S.group>1?PCOL[S.speaker]:'var(--terra)'}">${WAVE.map(h=>`<i style="height:${h}px"></i>`).join('')}</div>${S.group>1?`<div class="segline" id="segline" aria-hidden="true">${segHTML()}</div>`:''}</div>
   <div class="recbar"><div class="timer" id="timer">${clock(S.secs)}</div>
    ${r=='review'?'<div class="busy"><i></i></div>':`<button class="recbtn ${r}" data-act="rec" data-testid="record-button" aria-label="${r=='on'?'Pause recording':r=='paused'?'Resume recording':'Start recording'}"><i></i></button>`}
-   <button class="btn finish" data-act="finish" data-testid="finish-practice" ${started&&r!='review'?'':'disabled'}>Finish</button>
+   <button class="btn finish" data-act="${nextBtn[0]}" data-testid="${nextBtn[1]}" ${started&&r!='review'?'':'disabled'}>${nextBtn[2]}</button>
    <p class="small center" role="status">${say}</p></div>
   <p class="proto-note" role="note"><b>Prototype:</b> nothing is recorded or saved. You don't need to present out loud; just tap through.</p>`;
  },
  results(){
   const s=S.cur,t=T[s.type];
-  return `<div class="head"><span class="eyebrow">Step 3 of 3 · ${t.name} · ${recLabel(s)}</span>${titleRow(s)}</div>
+  return `<div class="head"><span class="eyebrow">Step 3 of 3 · ${t.name}${modeLabel(s)} · ${recLabel(s)}</span>${titleRow(s)}</div>
   <div class="hero" style="grid-template-columns:auto minmax(0,1fr);align-items:end"><span class="num" style="font-size:96px;letter-spacing:-.03em">${s.score}</span>
-    <p class="small" style="padding-bottom:10px">out of 100, across all skill areas</p></div>${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
-  <section class="sec"><h2 class="eyebrow">Score by skill</h2><div class="rows">${partsOf(s).map(([n,v,ic,i])=>nrow({tone:t.tone,icon:ic,title:n,extra:line(v),right:score(v),attr:`data-act="review" data-sec="${i}"`})).join('')}</div></section>
+    <p class="small" style="padding-bottom:10px">${s.group>1?'group grade out of 100, for the whole talk':'out of 100, across all skill areas'}</p></div>${cmpLine(s)}${S.celebrate.map((c,i)=>`<div class="celebrate" role="status" data-testid="celebrate">${c.art}<div><b>${c.title}</b><p>${c.text}</p></div><div class="row">${c.go?`<button class="btn small-btn light" data-act="celebrated" data-i="${i}" data-go2="${c.go}" data-testid="celebrate-go">${c.goLabel}</button>`:''}<button class="btn small-btn" data-act="celebrated" data-i="${i}" data-testid="celebrate-ok">Nice!</button></div></div>`).join('')}${audioNote(s)}
+  ${s.group>1?`<section class="sec"><h2 class="eyebrow">Each presenter</h2>${speakBar(s.group)}${presRows(s)}</section>`:''}
+  <section class="sec"><h2 class="eyebrow">Score by skill${s.group>1?' (whole group)':''}</h2><div class="rows">${partsOf(s).map(([n,v,ic,i])=>nrow({tone:t.tone,icon:ic,title:n,extra:line(v),right:score(v),attr:`data-act="review" data-sec="${i}"`})).join('')}</div></section>
   <section class="sec"><h2 class="eyebrow">What to work on next</h2>${suggList(t,s)}</section>
   <div class="stack"><button class="btn primary" data-act="review" data-testid="review-feedback">Review feedback</button><button class="btn" data-go="home">Done</button></div>`;
  },
@@ -284,6 +330,8 @@ const screens={
     <div class="head" style="gap:6px"><span class="num big">${S.sessions.length}</span><span class="small">practices so far</span></div>
     <div class="stat"><span class="num big">${S.streak}</span><span class="small">day streak</span></div></div>
   <section class="sec"><div class="rowb"><h2 class="eyebrow">Score at each practice</h2><span class="small">Out of 100</span></div>${(()=>{const ss=[...S.sessions].reverse();return lineChart(ss.map(s=>s.score),ss.map(s=>s.date),100,[0,50,100],'Score at each practice')})()}</section>
+  <section class="sec rule"><h2 class="eyebrow">Compare practice modes</h2><p class="small">Average score out of 100. Every mode uses the same scale, so you can compare them.</p><div>${Object.entries(MODES).filter(([k])=>k!='all').map(([k,[l,f]])=>{const ss=S.sessions.filter(f),avg=ss.length?Math.round(ss.reduce((a,x)=>a+x.score,0)/ss.length):'–';
+    return `<div class="kv" data-testid="compare-${k}"><span>${l}<span class="small"> · ${ss.length} practice${ss.length==1?'':'s'}</span></span><span class="num">${avg}</span></div>`}).join('')}</div></section>
   <section class="sec rule"><h2 class="eyebrow">Change by skill this month</h2><div>${[['Delivery',6],['Message clarity',4],['Persuasiveness',5],['Timing and pacing',3],['Audience engagement',2]].map(([n,d])=>`<div class="kv"><span>${n}</span><span class="up">${I(P.up,16)}+${d}</span></div>`).join('')}</div></section>
   <section class="sec rule"><h2 class="eyebrow">Practices each week</h2>${barChart([1,2,3,2])}</section>`;
  },
@@ -373,7 +421,7 @@ function showToast(){const t=$('toast');if(!toastQ.length){t.hidden=true;return}
   if(q.reward)hooks.event('points_notification_shown',{detail:q.msg});
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>{const done=toastQ.shift();if(done&&done.reward)hooks.event('points_notification_dismissed',{detail:done.msg+' (timed out)'});showToast()},3000)}
 function hideToast(){clearTimeout(toastTimer);const q=toastQ[0];if(q&&q.reward&&!$('toast').hidden)hooks.event('points_notification_dismissed',{detail:q.msg+' (left screen)'});toastQ=[];$('toast').hidden=true}
-function startPractice(type){S.type=type;S.length=T[type].len;S.rec='idle';S.secs=0;S.leaveOK=true;go('practice')}
+function startPractice(type){S.type=type;S.length=T[type].len;S.phase='talk';S.qn=0;S.speaker=0;S.segs=[];S.auto=true;S.rec='idle';S.secs=0;S.leaveOK=true;go('practice')}
 // Snapshot what is unlocked, apply a change, then announce any new level or badge.
 // into: a list to fill with celebration cards (the results page); otherwise a toast each.
 function reward(change,into){
@@ -387,22 +435,38 @@ function tick(){ // pretend recording: bars move, clock runs. No microphone invo
   let n=0;recTimer=setInterval(()=>{
     const w=$('wave');if(!w)return stopRec();
     for(const b of w.children)b.style.height=(6+Math.random()*48)+'px';
-    if(++n%8==0){S.secs++;$('timer').textContent=clock(S.secs)}
+    if(++n%8==0){S.secs++;$('timer').textContent=clock(S.secs);if(S.group>1)speakSecond()}
   },125);
 }
+// Group: pretend speaker detection hands over every 6 seconds of the talk; a tap corrects it.
+function speakSecond(){
+  if(S.auto&&S.phase=='talk'&&S.secs%6==0&&S.speaker<S.group-1){S.speaker++;hooks.event('speaker_change',{detail:pname(S.speaker)+' (detected)'})}
+  const last=S.segs[S.segs.length-1];last&&last[0]==S.speaker?last[1]++:S.segs.push([S.speaker,1]);showSpeaker();
+}
+const segHTML=()=>S.segs.map(([k,n])=>`<i style="flex:${n};background:${PCOL[k]}"></i>`).join('');
+function showSpeaker(){
+  document.querySelectorAll('[data-act=speaker]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i==S.speaker));
+  const w=$('wave'),l=$('segline');if(w)w.style.setProperty('--pc',PCOL[S.speaker]);if(l)l.innerHTML=segHTML();
+}
+function toQa(){const c=$('qaCard'),sc=$('screen');if(c)sc.scrollTop+=c.getBoundingClientRect().top-sc.getBoundingClientRect().top-12}
 const setLen=v=>{v=Math.round(+v);S.length=Math.min(120,Math.max(1,isFinite(v)&&v?v:S.length));const i=$('lenIn');if(i)i.value=S.length};
 const acts={
  pickType(el){startPractice(el.dataset.type)},
  shuffle(){S.prompt=(S.prompt+1+Math.floor(Math.random()*(PROMPTS.length-1)))%PROMPTS.length;$('promptText').textContent=PROMPTS[S.prompt]},
+ grpStep(el){S.group=S.groupN=Math.min(5,Math.max(2,S.group+ +el.dataset.d));render()},
+ setMode(el){S.mode=el.dataset.m;refreshHistory()},
+ speaker(el){S.speaker=+el.dataset.i;S.auto=false;showSpeaker();hooks.event('speaker_change',{detail:pname(S.speaker)+' (tapped)'})},
+ startQa(){S.phase='qa';S.qn=0;render();hooks.event('qa_start');toQa()},
+ nextQ(){S.qn++;render();hooks.event('qa_next',{detail:'question '+(S.qn+1)});toQa()},
  toggleType(el){S.show[el.dataset.type]=!S.show[el.dataset.type];refreshHistory()},
  celebrated(el){const [c]=S.celebrate.splice(+el.dataset.i,1);hooks.event('points_notification_dismissed',{detail:c.title+' (closed)'});   // closes only this card
   if(el.dataset.go2){S.avTab='outfit';go(el.dataset.go2)}else{const sc=$('screen'),y=sc.scrollTop;render();sc.scrollTop=y}},
  lenStep(el){setLen(S.length+ +el.dataset.d)},
- rec(){if(S.rec=='on'){stopRec();S.rec='paused';render();hooks.event('record_pause')}else{const ev=S.rec=='paused'?'record_resume':'record_start';S.rec='on';render();tick();hooks.event(ev,{detail:S.video?'audio + video':'audio only'})}},
+ rec(){if(S.rec=='on'){stopRec();S.rec='paused';render();hooks.event('record_pause')}else{const ev=S.rec=='paused'?'record_resume':'record_start';S.rec='on';render();tick();hooks.event(ev,{detail:(S.video?'audio + video':'audio only')+(S.group>1?`, group of ${S.group}`:'')+(S.qa?', Q&A on':'')})}},
  finish(){
   stopRec();S.rec='review';render();hooks.event('record_finish',{detail:`${S.secs}s recorded`});
   setTimeout(()=>{if(S.rec!='review'||S.screen!='practice')return;
-   const t=T[S.type],s=sess(S.type=='prompt'?PROMPTS[S.prompt]:`${t.name} practice`,S.type,'Today',t.score,S.length,!!S.video);
+   const t=T[S.type],s=sess(S.type=='prompt'?PROMPTS[S.prompt]:`${t.name} ${S.group>1?'group ':''}practice`,S.type,'Today',t.score,S.length,!!S.video,{group:S.group,qa:!!S.qa});
    S.cur=s;S.bonus=true;S.leaveOK=true;S.celebrate=[];
    reward(()=>{S.sessions.unshift(s);S.xp+=60;S.streak+=1},S.celebrate);   // +50 for the practice, +10 for the streak day
    go('results');S.celebrate.forEach(c=>hooks.event('points_notification_shown',{detail:c.title}));
@@ -414,7 +478,7 @@ const acts={
  again(){startPractice(S.cur.type)},
  rename(){S.renaming=true;render()},
  saveRename(){const v=$('renameIn').value.trim();if(v)S.cur.name=v;S.renaming=false;render();toast('Session renamed')},
- clearFilters(){S.q='';Object.keys(S.show).forEach(k=>S.show[k]=true);render()},
+ clearFilters(){S.q='';S.mode='all';Object.keys(S.show).forEach(k=>S.show[k]=true);render()},
  replay(el){if(el.classList.contains('playing'))return;const label=el.innerHTML;el.classList.add('playing');el.textContent='Playing from '+el.dataset.at+'…';
   if(S.cur?.video){const c=document.createElement('div');c.className='clip';c.dataset.testid='replay-clip';c.innerHTML=`${I(P.user,44,1.25)}<span class="clip-t">${I(P.play,12)} ${el.dataset.at}</span><span class="clip-note">Sample clip</span><i></i>`;el.after(c);setTimeout(()=>c.remove(),3000)}
   setTimeout(()=>{el.classList.remove('playing');el.innerHTML=label},3000)},
