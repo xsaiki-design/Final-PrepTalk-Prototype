@@ -252,7 +252,7 @@ def front_y(x, z, grow=0.0):
     return -math.sqrt(max(r * r - x * x, 0.0)) * SHIRT_SY
 
 
-def panel(name, z0, z1, half_w, mat, xc=0.0, grow=.02, rows=12, cols=8, thick=.012, subsurf=1):
+def panel(name, z0, z1, half_w, mat, xc=0.0, grow=.02, rows=12, cols=8, thick=.012, subsurf=1, back=False):
     """A patch that follows the front of the body: rows from z0 to z1, half width half_w(z)."""
     bm = bmesh.new()
     grid = []
@@ -262,7 +262,8 @@ def panel(name, z0, z1, half_w, mat, xc=0.0, grow=.02, rows=12, cols=8, thick=.0
         row = []
         for j in range(cols + 1):
             x = xc - w + 2 * w * j / cols
-            row.append(bm.verts.new((x, front_y(x, z, grow), z)))
+            y = front_y(x, z, grow)
+            row.append(bm.verts.new((x, -y if back else y, z)))
         grid.append(row)
     for i in range(rows):
         for j in range(cols):
@@ -398,6 +399,252 @@ def add_outfits(M, add):
         add(st, 'spine')
 
 
+def head_y(x, z, out=0.0):
+    """Front surface (y) of the head at x, z (analytic superellipsoid)."""
+    zl = z - HEAD_ZC
+    n, b = (HEAD_N_TOP, HEAD_TOP) if zl >= 0 else (HEAD_N_BOT, HEAD_BOT)
+    t = 1 - abs(x / HEAD_W) ** n - abs(zl / b) ** n
+    return -(HEAD_D * max(t, 0) ** (1 / n)) - out
+
+
+def head_shell(name, keep, mat, offset=.022, thick=.014, seg=64, rings=48):
+    """A snug shell over part of the head (masks): a fine copy of the head shape, cropped by keep(x, y, z),
+    pushed out along its normals and given thickness."""
+    obj = superellipsoid(name, HEAD_W, HEAD_TOP, HEAD_BOT, HEAD_D, HEAD_N_TOP, HEAD_N_BOT, seg=seg, rings=rings,
+                         mat=mat, center=(0, 0, HEAD_ZC), flatten_bottom=.05, subsurf=0)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.normal_update()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(*f.calc_center_median())], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    for v in bm.verts:
+        v.co += v.normal * offset
+    bm.to_mesh(obj.data)
+    bm.free()
+    so = obj.modifiers.new('thick', 'SOLIDIFY')
+    so.thickness, so.offset = thick, 1
+    return obj
+
+
+def add_extras(M, add):
+    W = lambda s: (s * .585, -.01, .675)
+    ARM = lambda s: (s * .2, 0, -.135)
+
+    # ======================= more outfits
+    # knit turtleneck sweater: ribbed body, rolled neck, rib hem and cuffs (long sleeves from sleeveLong)
+    ribs = lambda t, z: 1 + .012 * math.cos(28 * t)
+    add(revolve('outfit_sweater_body', [(.3, .53), (.455, .53)] + [(r + .022, z) for r, z in SHIRT_PROFILE[2:]],
+                seg=56, sy=SHIRT_SY, mat=M['shirt'], subsurf=1, deform=ribs), 'spine')
+    add(torus('outfit_sweater_neck', .175, .065, (0, 0, .995), scale=(1, .82, 1), mat=M['shirt'], seg=40, rseg=10), 'spine')
+    add(torus('outfit_sweater_hem', .456, .026, (0, 0, .545), scale=(1, SHIRT_SY + .02, 1), mat=M['shirt'], seg=56, rseg=8, subsurf=0), 'spine')
+    for s, side in ((1, 'L'), (-1, 'R')):
+        c = torus(f'outfit_sweater_cuff.{side}', .1, .028, (0, 0, 0), mat=M['shirt'], seg=32, rseg=8, subsurf=0)
+        c.data.transform(aligned(ARM(s)))
+        c.data.transform(Matrix.Translation(Vector(W(s))))
+        add(c, f'shoulder.{side}')
+
+    # overalls over the t-shirt: bib front and back in the trouser colour, straps over the shoulders, gold buttons
+    add(panel('outfit_overalls_bib', .52, .84, lambda z: .2, M['trousers'], grow=.03, rows=8, cols=8, thick=.02), 'spine')
+    add(panel('outfit_overalls_back', .52, .76, lambda z: .24, M['trousers'], grow=.03, rows=6, cols=8, thick=.02, back=True), 'spine')
+    add(panel('outfit_overalls_pocket', .66, .77, lambda z: .1, M['trousers'], grow=.052, rows=3, cols=4, thick=.012), 'spine')
+    for s, side in ((1, 'L'), (-1, 'R')):
+        x0 = s * .16
+        ctrl = [Vector((x0, front_y(x0, .84, .05), .84)), Vector((s * .19, front_y(s * .19, .93, .045), .93)), Vector((s * .2, -.06, .99)),
+                Vector((s * .2, .1, .98)), Vector((s * .19, -front_y(s * .19, .9, .045), .9)), Vector((s * .17, -front_y(s * .17, .77, .05), .77))]
+        strap = []
+        for a, b in zip(ctrl, ctrl[1:]):
+            for k in range(5):
+                strap.append((tuple(a.lerp(b, k / 5)), (.036, .022, .036)))
+        strap.append((tuple(ctrl[-1]), (.036, .022, .036)))
+        add(blobs(f'outfit_overalls_strap.{side}', strap, M['trousers'], res=.008, decimate=.3), 'spine')
+        add(superellipsoid(f'outfit_overalls_button.{side}', .022, .022, .022, .012, 2, seg=12, rings=8, mat=M['gold'],
+                           center=(x0, front_y(x0, .83, .056), .83), subsurf=0), 'spine')
+
+    # raincoat: a longer yellow slicker with toggles, collar and a hood down the back
+    coat = [(.001, .3), (.5, .3), (.51, .33)] + [(r + .03, z) for r, z in [(.46, .45), (.44, .55)] + SHIRT_PROFILE[3:]]
+    add(revolve('outfit_raincoat_body', coat, seg=40, sy=SHIRT_SY + .04, mat=M['raincoatYellow'], subsurf=1), 'spine')
+    add(torus('outfit_raincoat_collar', .19, .045, (0, 0, .98), scale=(1, .8, 1), mat=M['raincoatYellow'], seg=36, rseg=8), 'spine')
+    for k, z in enumerate((.85, .7, .55, .42)):
+        add(superellipsoid(f'outfit_raincoat_toggle{k}', .05, .014, .014, .014, 2.2, seg=12, rings=8, mat=M['black'],
+                           center=(0, front_y(0, z, .055 if z > .5 else .085), z), subsurf=0), 'spine')
+    hood = [((.2 * math.cos(a), .2 * math.sin(a) * .9 + .04, .98), (.1, .085, .08)) for a in (math.pi * (.1 + .8 * k / 6) for k in range(7))]
+    add(blobs('outfit_raincoat_hood', hood + [((0, .22, .9), (.14, .07, .12))], M['raincoatYellow'], decimate=.2), 'spine')
+
+    # tracksuit: zip jacket with a silver zip, collar band and white stripes down the sleeves and trousers
+    add(revolve('outfit_tracksuit_body', [(.3, .53), (.45, .53)] + [(r + .018, z) for r, z in SHIRT_PROFILE[2:]],
+                seg=32, sy=SHIRT_SY, mat=M['shirt'], subsurf=1), 'spine')
+    add(panel('outfit_tracksuit_zip', .54, .97, lambda z: .009, M['silver'], grow=.04, rows=10, cols=1, thick=.006, subsurf=0), 'spine')
+    add(revolve('outfit_tracksuit_collar', [(.16, .96), (.19, .97), (.18, 1.04), (.15, 1.035)], seg=32, sy=.82, mat=M['shirt'], subsurf=1,
+                cap_top=False, cap_bot=False), 'spine')
+    for s, side in ((1, 'L'), (-1, 'R')):
+        d = Vector(ARM(s)).normalized()
+        up = Vector((-d.z, 0, d.x)) * s                     # perpendicular, toward the top of the arm
+        for k, dy in enumerate((-.03, .03)):
+            p0 = Vector((s * .27, dy, .845)) + up * .125
+            p1 = Vector(W(s)) + up * .105 + Vector((0, dy, 0)) - d * .02
+            add(tube_between(f'outfit_tracksuit_stripe{k}.{side}', p0, p1, [(.012, 0), (.012, 1)], seg=8, mat=M['white'], subsurf=0),
+                f'shoulder.{side}')
+            x = s * (.168 + .168)
+            add(tube_between(f'outfit_tracksuit_legstripe{k}.{side}', (x - s * .004, dy, .47), (x + s * .01, dy, .21), [(.011, 0), (.011, 1)],
+                             seg=8, mat=M['white'], subsurf=0), f'thigh.{side}')
+
+    # superhero cape: a cloth sheet from the shoulders, gold clasps and a star on the chest
+    bm = bmesh.new()
+    rows, cols, grid = 14, 16, []
+    for i in range(rows + 1):
+        v = i / rows
+        z = .97 - v * .74
+        w = .32 + v * .3
+        row = []
+        for j in range(cols + 1):
+            u = -1 + 2 * j / cols
+            a = u * (1.05 - v * .25)
+            x = w * math.sin(a) * 1.25
+            y = .2 + .12 * v + w * .55 * (math.cos(a) - .4) + .012 * math.sin(9 * u) * v
+            row.append(bm.verts.new((x, y, z)))
+        grid.append(row)
+    for i in range(rows):
+        for j in range(cols):
+            bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+    cape = mesh_obj('outfit_cape_cloth', bm, M['capeRed'], subsurf=0)
+    so = cape.modifiers.new('thick', 'SOLIDIFY')
+    so.thickness, so.offset = .016, 0
+    m = cape.modifiers.new('subsurf', 'SUBSURF')
+    m.levels = 1
+    add(cape, 'spine')
+    for s in (1, -1):
+        add(superellipsoid(f'outfit_cape_clasp{"L" if s > 0 else "R"}', .035, .035, .035, .016, 2, seg=14, rings=10, mat=M['gold'],
+                           center=(s * .2, front_y(s * .2, .93, .04), .93), subsurf=0), 'spine')
+    emblem = star('outfit_cape_emblem', .1, .014, M['gold'])
+    emblem.data.transform(Matrix.Translation(Vector((0, front_y(0, .77, .012), .77))))
+    add(emblem, 'spine')
+
+    # ======================= hats (all on the head bone). The head is widest at z 1.42; top at 2.0.
+    TOP = HEAD_ZC + HEAD_TOP
+    def brim(name, r0, r1, z, mat, lift, seg=48, sy=.9, thick=.025):
+        """A flat ring brim; lift(x, y, frac) raises points of it (frac: 0 at the inner edge, 1 at the rim)."""
+        bm = bmesh.new()
+        n_r = 5
+        rings_ = []
+        for i in range(n_r + 1):
+            r = r0 + (r1 - r0) * i / n_r
+            ring = []
+            for k in range(seg):
+                t = 2 * math.pi * k / seg
+                x, y = r * math.cos(t), r * math.sin(t) * sy
+                ring.append(bm.verts.new((x, y, z + lift(x, y, i / n_r))))
+            rings_.append(ring)
+        for a, b in zip(rings_, rings_[1:]):
+            for k in range(seg):
+                bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+        o = mesh_obj(name, bm, mat, subsurf=0)
+        so = o.modifiers.new('thick', 'SOLIDIFY')
+        so.thickness, so.offset = thick, 0
+        sub = o.modifiers.new('subsurf', 'SUBSURF')
+        sub.levels = 1
+        return o
+
+    # cowboy hat: pinched crown, wide brim curling up at the sides, a band
+    add(superellipsoid('hat_cowboy_crown', .5, .34, .04, .45, 2.6, 3, seg=36, rings=24, mat=M['hatMain'], center=(0, .02, TOP - .2)), 'head')
+    add(brim('hat_cowboy_brim', .48, 1.0, TOP - .23, M['hatMain'], lambda x, y, f: .22 * f * f * (x / 1.0) ** 2 - .03 * f), 'head')
+    add(torus('hat_cowboy_band', .505, .032, (0, .02, TOP - .18), scale=(1, .9, 1), mat=M['accent'], seg=40, rseg=8, subsurf=0), 'head')
+    # chef's toque: a band with a puffy top
+    add(revolve('hat_chef_band', [(.44, TOP - .2), (.47, TOP - .19), (.47, TOP + .02), (.44, TOP + .03)], seg=40, sy=.92, mat=M['white'], subsurf=1,
+                cap_top=False, cap_bot=False), 'head')
+    puff = [((0, 0, TOP + .17), (.3, .28, .2))] + [((.27 * math.cos(a), .25 * math.sin(a), TOP + .13), (.2, .19, .17)) for a in (k * math.pi / 3 for k in range(6))]
+    add(blobs('hat_chef_puff', puff, M['white'], res=.02, decimate=.3), 'head')
+    # pirate tricorn: black crown, three upturned sides, gold edging
+    add(superellipsoid('hat_pirate_crown', .52, .3, .04, .46, 2.4, 3, seg=36, rings=20, mat=M['black'], center=(0, .02, TOP - .17)), 'head')
+    tri = lambda x, y, f: f * (.22 * (.5 + .5 * math.cos(3 * (math.atan2(y, x) + math.pi / 2) + math.pi)) + .02)
+    add(brim('hat_pirate_brim', .5, .9, TOP - .2, M['black'], tri), 'head')
+    # viking helmet: metal dome, rim with rivets, two curved horns
+    add(superellipsoid('hat_viking_dome', .555, .34, .02, .49, 2.3, 3, seg=40, rings=24, mat=M['metalGrey'], center=(0, .01, TOP - .2)), 'head')
+    add(torus('hat_viking_rim', .55, .035, (0, .01, TOP - .2), scale=(1, .89, 1), mat=M['metalGrey'], seg=48, rseg=8, subsurf=0), 'head')
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        add(superellipsoid(f'hat_viking_rivet{k}', .018, .018, .018, .018, 2, seg=8, rings=6, mat=M['gold'],
+                           center=(.585 * math.cos(a), .52 * math.sin(a) + .01, TOP - .2), subsurf=0), 'head')
+    for s, side in ((1, 'L'), (-1, 'R')):
+        pts = [(s * (.5 + .27 * t), .0, TOP - .05 + .12 * t + .28 * t * t) for t in (k / 6 for k in range(7))]
+        horn = [(p, (.085 * (1 - .8 * k / 6),) * 3) for k, p in enumerate(pts)]
+        add(blobs(f'hat_viking_horn.{side}', horn, M['horn'], res=.01, decimate=.3), 'head')
+    # graduation cap: skull cap, square board, gold button and tassel
+    add(superellipsoid('hat_grad_cap', .5, .16, .03, .45, 2.4, 3, seg=36, rings=18, mat=M['black'], center=(0, .01, TOP - .1)), 'head')
+    board = superellipsoid('hat_grad_board', .5, .018, .018, .5, 8, seg=24, rings=8, mat=M['black'], center=(0, 0, 0), subsurf=0)
+    board.data.transform(Matrix.Rotation(math.pi / 4, 4, 'Z'))
+    board.data.transform(Matrix.Translation(Vector((0, .01, TOP + .07))))
+    add(board, 'head')
+    add(superellipsoid('hat_grad_button', .03, .02, .01, .03, 2, seg=12, rings=8, mat=M['gold'], center=(0, .01, TOP + .095), subsurf=0), 'head')
+    add(tube_between('hat_grad_cord', (0, .01, TOP + .095), (.36, -.34, TOP + .08), [(.01, 0), (.01, 1)], seg=8, mat=M['gold'], subsurf=0), 'head')
+    add(tube_between('hat_grad_tassel', (.36, -.34, TOP + .08), (.37, -.35, TOP - .14), [(.012, 0), (.028, .6), (.022, 1)], seg=10, mat=M['gold'], subsurf=1), 'head')
+    # propeller beanie: dome with coloured stripes, little visor, propeller on top (spins in the editor)
+    add(superellipsoid('hat_propeller_dome', .535, .34, .02, .475, 2.3, 3, seg=40, rings=24, mat=M['hatMain'], center=(0, .01, TOP - .2)), 'head')
+    for k, col in enumerate(('petalPink', 'hardYellow', 'skyBlue', 'leafGreen')):
+        a = k * math.pi / 4
+        arc = []
+        for i in range(9):
+            ph = -math.pi / 2 + math.pi * i / 8
+            arc.append(((.545 * math.cos(ph) * math.cos(a), .485 * math.cos(ph) * math.sin(a) + .01, TOP - .2 + .35 * max(math.sin(ph), 0) ** .9 if ph > 0 else TOP - .2), (.035,) * 3))
+        add(blobs(f'hat_propeller_stripe{k}', [e for e in arc if e[0][2] >= TOP - .2], M[col], res=.012, decimate=.3), 'head')
+    add(brim('hat_propeller_visor', .5, .72, TOP - .22, M['hatMain'], lambda x, y, f: -.04 * f if y < -.1 else 0, seg=40) if False else
+        superellipsoid('hat_propeller_visor', .3, .02, .01, .15, 3, seg=20, rings=8, mat=M['hatMain'], center=(0, -.5, TOP - .22), subsurf=1), 'head')
+    add(revolve('hat_propeller_stem', [(.02, TOP + .1), (.02, TOP + .2)], seg=12, mat=M['gold'], subsurf=0), 'head')
+    blades = superellipsoid('hat_propeller_blades', .3, .012, .012, .06, 2, seg=24, rings=8, mat=M['petalPink'], subsurf=1)
+    blades.data.transform(Matrix.Rotation(.25, 4, 'X'))
+    blades.location = (0, 0, TOP + .21)
+    add(blades, 'head')
+    # bunny ears on a headband (doesn't hide hair)
+    band = []
+    for i in range(31):
+        a = math.pi * i / 30
+        x, z = .66 * math.cos(a), TOP - .5 + .54 * math.sin(a) ** .8
+        band.append(((x, .05, z), (.036, .04, .036)))
+    add(blobs('hat_bunny_band', band, M['hatMain'], res=.01, decimate=.25), 'head')
+    for s, side in ((1, 'L'), (-1, 'R')):
+        ear = superellipsoid(f'hat_bunny_ear.{side}', .085, .3, .2, .045, 2.2, seg=24, rings=18, mat=M['white'])
+        inner = superellipsoid(f'hat_bunny_inner.{side}', .05, .22, .12, .02, 2.2, seg=16, rings=12, mat=M['pinkInner'], center=(0, -.04, .02))
+        for o in (ear, inner):
+            o.data.transform(Matrix.Rotation(s * -.3, 4, 'Y'))
+            o.data.transform(Matrix.Translation(Vector((s * .2, .05, TOP + .2))))
+            add(o, 'head')
+    # hard hat: yellow dome with a ridge and a brim
+    add(superellipsoid('hat_hardhat_dome', .56, .36, .02, .5, 2.2, 3, seg=40, rings=24, mat=M['hardYellow'], center=(0, .01, TOP - .2)), 'head')
+    add(superellipsoid('hat_hardhat_ridge', .06, .03, .01, .45, 2.5, seg=16, rings=10, mat=M['hardYellow'], center=(0, .01, TOP + .15)), 'head')
+    add(brim('hat_hardhat_brim', .54, .66, TOP - .21, M['hardYellow'], lambda x, y, f: -.01 * f, seg=48, thick=.02), 'head')
+    # flower crown (doesn't hide hair)
+    for k in range(8):
+        a = 2 * math.pi * k / 8 + .2
+        cx, cy, cz = .5 * math.cos(a), .45 * math.sin(a) + .01, TOP - .12 + .03 * math.sin(3 * a)
+        col = ('petalPink', 'petalWhite', 'petalLilac')[k % 3]
+        petals = [((cx + .062 * math.cos(b), cy + .062 * math.sin(b), cz + .01), (.055, .055, .026)) for b in (i * 2 * math.pi / 5 for i in range(5))]
+        add(blobs(f'hat_flowers_bloom{k}', petals, M[col], res=.009, decimate=.3), 'head')
+        add(superellipsoid(f'hat_flowers_centre{k}', .03, .026, .012, .03, 2, seg=10, rings=8, mat=M['hardYellow'], center=(cx, cy, cz + .03), subsurf=0), 'head')
+        la = a + math.pi / 8
+        add(superellipsoid(f'hat_flowers_leaf{k}', .05, .012, .01, .025, 2, seg=12, rings=8, mat=M['leafGreen'],
+                           center=(.5 * math.cos(la), .45 * math.sin(la) + .01, TOP - .13), subsurf=0), 'head')
+
+    # ======================= masks (snug shells cut from the head shape)
+    eye = lambda x, z, s: ((x - s * .29) / .095) ** 2 + ((z - 1.436) / .1) ** 2 < 1
+    front = lambda y: y < -.12
+    ski = lambda x, y, z: not (front(y) and abs(x) < .45 and 1.36 < z < 1.53) and not (front(y) and (x / .13) ** 2 + ((z - 1.3) / .07) ** 2 < 1)
+    add(head_shell('mask_ski_knit', ski, M['hatMain'], offset=.03, thick=.02, seg=44, rings=34), 'head')
+    add(blobs('mask_ski_pompom', [((0, .02, TOP + .08), (.12, .12, .1))], M['white'], res=.012, decimate=.35), 'head')
+    surg = lambda x, y, z: y < -.1 and abs(x) < .44 and 1.13 < z < 1.37
+    add(head_shell('mask_surgical_face', surg, M['maskBlue'], offset=.03, thick=.012), 'head')
+    for s in (1, -1):
+        loop = [((s * (.44 + .08 * k), head_y(s * .44, 1.32, .03) * (1 - k / 3.2), 1.32 + .01 * k), (.012,) * 3) for k in range(5)] + \
+               [((s * (.44 + .08 * k), head_y(s * .44, 1.18, .03) * (1 - k / 3.2), 1.18 + .02 * k), (.012,) * 3) for k in range(5)]
+        add(blobs(f'mask_surgical_loop{"L" if s > 0 else "R"}', loop, M['maskBlue'], res=.006, decimate=.3), 'head')
+    bandit = lambda x, y, z: y < -.02 and 1.02 < z < 1.37 and abs(x) < .64 * (z - .98) / .39 + .03
+    add(head_shell('mask_bandana_cloth', bandit, M['bandanaRed'], offset=.03, thick=.014), 'head')
+    add(blobs('mask_bandana_knot', [((0, .56, 1.3), (.07, .05, .06)), ((.06, .6, 1.24), (.05, .03, .08)), ((-.05, .6, 1.23), (.05, .03, .08))],
+              M['bandanaRed'], res=.01, decimate=.3), 'head')
+    domino = lambda x, y, z: front(y) and abs(x) < .47 and 1.36 < z < 1.52 and not eye(x, z, 1) and not eye(x, z, -1)
+    dm = head_shell('mask_domino_band', domino, M['black'], offset=.026, thick=.016, seg=180, rings=140)
+    sm = dm.modifiers.new('smooth', 'SMOOTH'); sm.factor, sm.iterations = .5, 6
+    add(dm, 'head')
+
+
 # ---------------------------------------------------------------- build
 def build():
     reset()
@@ -415,6 +662,22 @@ def build():
         'wizardPurple': material('wizardPurple', '#4B3A8C', .8, sheen=.3),
         'accent': material('accent', '#B0503A', .7),
         'cream': material('cream', '#F6F3EC', .8),
+        'hatMain': material('hatMain', '#D7A33C', .8, sheen=.3),
+        'white': material('white', '#F7F5F0', .85, sheen=.5),
+        'metalGrey': material('metalGrey', '#9AA1A8', .4),
+        'horn': material('horn', '#EFE6D0', .6),
+        'pinkInner': material('pinkInner', '#F4A7B9', .8),
+        'hardYellow': material('hardYellow', '#F2B630', .5),
+        'skyBlue': material('skyBlue', '#4FA3E3', .6),
+        'petalPink': material('petalPink', '#F4A0BE', .8),
+        'petalWhite': material('petalWhite', '#FFF8EE', .8),
+        'petalLilac': material('petalLilac', '#B9A0E6', .8),
+        'leafGreen': material('leafGreen', '#5DA55A', .8),
+        'capeRed': material('capeRed', '#C8312E', .75, sheen=.4),
+        'raincoatYellow': material('raincoatYellow', '#F2C230', .35, coat=.4),
+        'silver': material('silver', '#C9CDD2', .35),
+        'maskBlue': material('maskBlue', '#BFE3F2', .85),
+        'bandanaRed': material('bandanaRed', '#2F5DA8', .85),
         'face': material('face', '#FFFFFF', .55),
     }
     parts = {}  # name -> (object, bone)
@@ -512,6 +775,7 @@ def build():
             add(lace, f'foot.{side}')
 
     add_outfits(M, add)
+    add_extras(M, add)
 
     # --- apply modifiers on everything before rigging
     for name, (obj, bone) in parts.items():

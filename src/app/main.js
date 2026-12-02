@@ -113,7 +113,7 @@ const HOW={
 const WEEKS=['Jun 5','Jun 12','Jun 19','Jun 26'];
 // Avatar: every choice is an index into OPTS (catalog.js). Option names, and the XP each look needs.
 const LOOKS=Object.fromEntries(Object.entries(OPTS).map(([k,v])=>[k,v.map(x=>x[1])]));
-const AV_SLOTS={eyes:['eyes','brows','glasses'],hair:['hair','beard'],smiles:['mouth'],outfit:['outfit'],hats:['hat']};
+const AV_SLOTS={eyes:['eyes','brows','glasses'],hair:['hair','beard'],smiles:['mouth','makeup'],outfit:['outfit'],hats:['hat','mask']};
 const TAB_OF_SLOT=Object.fromEntries(Object.entries(AV_SLOTS).flatMap(([t,ks])=>ks.map(k=>[k,t])));
 // Levels: XP needed to reach each one, and what it unlocks.
 const LEVELS=[0,100,250,450,700,1000];
@@ -138,7 +138,7 @@ const S={screen:'home',name:'Eiqan Ahmed',xp:420,streak:2,reviews:3,type:null,le
   sessions:[sess('Final research talk','research','Jun 26',77,8,true),sess('Capstone group pitch','pitch','Jun 24',79,6,true,{group:3,qa:true}),sess('App walkthrough','demo','Jun 22',76,5,true),sess('Team demo rehearsal','demo','Jun 20',74,8,false,{group:2}),sess('Thesis update','research','Jun 18',72,10),sess('Startup pitch v2','pitch','Jun 17',81,4,true),
    sess('Methods section','research','Jun 15',68,6),sess('Thesis Q&A run','research','Jun 14',70,8,false,{qa:true}),sess('Startup pitch v1','pitch','Jun 12',74,4),sess('Sprint demo','demo','Jun 9',71,5),sess('Lit review dry run','research','Jun 3',62,7)],
   cur:null,from:'history',q:'',show:{research:true,pitch:true,demo:true,prompt:true},renaming:false,bonus:false,modal:null,pending:null,leaveOK:false,
-  editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'eyes',avHop:false,head:5,eyes:4,mouth:7,brows:0,hat:6,hair:0,beard:0,glasses:0,outfit:3,topc:0,botc:1,hatc:4,hairc:1,badgeDates:{},prompt:0,celebrate:[],chal:new Date().getDay()%5,chDone:false};
+  editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'eyes',avHop:false,head:5,eyes:4,mouth:7,brows:0,makeup:0,mask:0,hat:6,hair:0,beard:0,glasses:0,outfit:3,topc:0,botc:1,hatc:4,hairc:1,badgeDates:{},prompt:0,celebrate:[],chal:new Date().getDay()%5,chDone:false};
 
 // Badges: one challenge each, with its own emblem shape, colour and mark.
 const BADGES=[
@@ -173,7 +173,7 @@ function badgeArt(b,size){
 }
 // The avatar as a config for the drawing code. o overrides any choice by index.
 const avCfg=(o={})=>{const v={...S,...o},id=k=>OPTS[k][v[k]][0];
-  return {head:HEADS[v.head][2],eyes:id('eyes'),mouth:id('mouth'),brows:id('brows'),cheeks:'none',marks:'none',hat:id('hat'),hair:id('hair'),beard:id('beard'),glasses:id('glasses'),outfit:id('outfit'),
+  return {head:HEADS[v.head][2],eyes:id('eyes'),mouth:id('mouth'),brows:id('brows'),cheeks:'none',marks:'none',makeup:id('makeup'),mask:id('mask'),hat:id('hat'),hair:id('hair'),beard:id('beard'),glasses:id('glasses'),outfit:id('outfit'),
    topColor:CLOTH[v.topc][2],bottomColor:CLOTH[v.botc][2],hatColor:CLOTH[v.hatc][2],hairColor:HAIRC[v.hairc][2]}};
 // The 3D module (Three.js) loads in the background. Until it arrives, a flat face stands in.
 let A3=null;
@@ -478,9 +478,9 @@ const screens={
   const sub=t=>`<h2 class="eyebrow avsub">${t}</h2>`;
   if(k=='eyes')body=sub('Eyes')+faceOpts('eyes')+sub('Eyebrows')+faceOpts('brows')+sub('Glasses')+wearOpts('glasses','head')+`<div class="swatches">${dots('head',HEADS,'Head: bold',0,BOLD_HEADS)}${dots('head',HEADS,'Head: natural',BOLD_HEADS)}</div>`;
   if(k=='hair')body=sub('Hair')+wearOpts('hair','head')+sub('Facial hair')+wearOpts('beard','head')+`<div class="swatches">${dots('hairc',HAIRC,'Hair colour')}</div>`;
-  if(k=='smiles')body=sub('Smiles')+faceOpts('mouth');
+  if(k=='smiles')body=sub('Smiles')+faceOpts('mouth')+sub('Makeup')+faceOpts('makeup');
   if(k=='outfit')body=sub('Outfits')+wearOpts('outfit','body')+`<div class="swatches">${dots('topc',CLOTH,'Top')}${dots('botc',CLOTH,'Trousers')}</div><p class="small">Costumes like the Santa suit and Wizard robe come in their own colours.</p>`;
-  if(k=='hats')body=sub('Hats')+wearOpts('hat','head')+`<div class="swatches">${dots('hatc',CLOTH,'Hat colour')}</div>`;
+  if(k=='hats')body=sub('Hats')+wearOpts('hat','head')+sub('Masks')+wearOpts('mask','head')+`<div class="swatches">${dots('hatc',CLOTH,'Hat colour')}</div>`;
   return back('profile','Profile')+head('Unlocked with XP','Your avatar')+
   `<div class="avstage3d"><div class="av3d" id="av3d">${A3?'':`<div class="av3d-wait">${avImg({},{size:120})}<span class="small">Loading your 3D avatar…</span></div>`}</div>
     <button class="avdice" data-act="avRandom" aria-label="Random look">${I(P.shuffle,20,2)}</button></div>`+
