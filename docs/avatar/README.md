@@ -23,6 +23,7 @@ The model is generated from numbers in the script. Change the script and rebuild
 ```bash
 pip install bpy            # Blender as a Python module (bpy 5.3 needs Python 3.13)
 python tools/avatar/build_avatar.py
+npx @gltf-transform/cli@4.1.1 meshopt src/app/avatar/avatar.glb src/app/avatar/avatar.glb   # compress (or: npm run avatar:build)
 ```
 
 Then run `npm run dev` and open `/dev/avatar-sheet.html?compare` to check the result against the reference.
@@ -34,11 +35,12 @@ Then run `npm run dev` and open `/dev/avatar-sheet.html?compare` to check the re
 - Face: a decal shell over the front of the head with UVs projected from the front. It is painted at runtime from a canvas, so expressions and blinks swap instantly.
 - Named materials: `skin`, `shirt`, `trousers`, `shoeUpper`, `shoeSole`, `face`.
 - Arms and mittens are one seamless shape (Blender metaballs), so the thumb blends into the palm with no wrist joint. Sleeves continue the shoulder line, and each trouser leg is a single tube with a soft turned-up hem and a front crease. Sneaker soles have tread.
-- Outfits are modelled in the same script as `outfit_<id>_*` meshes (hoodie, blazer, Santa suit, wizard robe; long sleeves come from `sleeveLong`). They are hidden by default, and the app shows the chosen set and hides the base pieces it covers. Each outfit stays at or under about 40,000 triangles. Check them with `/dev/avatar-outfits.html`. Newer outfits (turtleneck, overalls, raincoat, tracksuit, hero cape), hats (`hat_<id>_*`: cowboy, chef, pirate, viking, grad cap, propeller, bunny ears, hard hat, flower crown) and masks (`mask_<id>_*`: ski, face mask, bandana, hero mask) are modelled in the same script. Masks are cut from a fine copy of the head shape so they fit snugly. `/dev/avatar-items.html` shows them all.
+- Outfits are modelled in the same script as `outfit_<id>_*` meshes (hoodie, blazer, Santa suit, wizard robe; long sleeves come from `sleeveLong`). They are hidden by default, and the app shows the chosen set and hides the base pieces it covers. Each outfit stays at or under about 40,000 triangles. Check them with `/dev/avatar-outfits.html`.
+- Faces: 18 eye styles, 18 mouths and 6 eyebrow styles, drawn in `face2d.js`. Cheeks and face extras were removed. The editor's tabs are Eyes (with eyebrows, glasses and head colour), Hair (with facial hair), Smiles, Outfits and Hats; eyes, eyebrows and smiles show on their own, and hair on a blank head.
+- Fitted hats: the beanie, cap, bucket hat, top hat and wizard hat are built at runtime by casting rays at the head mesh and laying the fabric a set distance above it, so the head never pokes through. Check every hat from four angles with `/dev/avatar-hats.html`.
 - Glasses (9 styles: outlines turned into rims, with tinted lenses) and facial hair (moustache, handlebar, goatee, full beard, Santa beard) are built in `avatar3d.js` on the head surface. Stubble and makeup are painted into the face texture.
-- Faces: 18 eye styles, 18 mouths, 6 eyebrow styles, 4 cheek options, 8 face extras (stickers and marks) and 18 ready-made faces, all drawn in `face2d.js`.
 - Rig: `root > hips > spine > head`, `spine > shoulder.L/R > hand.L/R`, `hips > thigh.L/R > shin.L/R > foot.L/R`. Meshes are bone-parented, so each part moves rigidly like a vinyl toy. At load time the bones become axis-aligned pivots, so poses are simple rotations. Raised arms lift and stretch slightly, toy-style.
-- Each look renders about 35,000 to 41,000 triangles. The `.glb` holds every item (about 5 MB, uncompressed) and loads lazily after the first paint.
+- Each look renders about 35,000 to 41,000 triangles. The `.glb` holds every item; meshopt compression brings it to about 1.9 MB (1.2 MB gzipped). It loads lazily after the first paint.
 
 ### Rendering
 
