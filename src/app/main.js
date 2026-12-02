@@ -177,14 +177,18 @@ const avCfg=(o={})=>{const v={...S,...o},id=k=>OPTS[k][v[k]][0];
    topColor:CLOTH[v.topc][2],bottomColor:CLOTH[v.botc][2],hatColor:CLOTH[v.hatc][2],hairColor:HAIRC[v.hairc][2]}};
 // The 3D module (Three.js) loads in the background. Until it arrives, a flat face stands in.
 let A3=null;
-const loadA3=()=>import('./avatar/avatar3d.js').then(async m=>{await m.init();A3=m;if(['home','profile','avatar','results'].includes(S.screen)){const sc=$('screen'),y=sc.scrollTop;render();sc.scrollTop=y}else{paintTabAvatar();pumpSnaps()}}).catch(()=>{});
+const loadA3=()=>import('./avatar/avatar3d.js').then(async m=>{await m.init();A3=m;if(['home','profile','avatar','results'].includes(S.screen)){const sc=$('screen'),y=sc.scrollTop;render();sc.scrollTop=y}else{paintTabAvatar();pumpSnaps()}})
+  .catch(()=>{A3fail=true;snapQ.forEach(([id,c,o])=>{const el=document.querySelector(`img[data-snap="${id}"]`);if(el)el.src=faceSwatch(c.head,c,o.size*2)});snapQ=[];if(S.screen=='avatar')render()});   // no 3D: fall back to the flat face
+// While a 3D picture renders, a small spinning circle holds its place.
+const SPIN='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="7" fill="none" stroke="#D6D0C4" stroke-width="3"/><path d="M20 13a7 7 0 0 1 7 7" fill="none" stroke="#2F6F5E" stroke-width="3" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 20 20" to="360 20 20" dur=".8s" repeatCount="indefinite"/></path></svg>');
+let A3fail=false;
 // A still image of the avatar. view: bust, head, body or full. 3D renders that aren't cached yet
 // show the flat face first and are filled in one per frame, so screens never stall.
 let snapQ=[],snapBusy=false,snapId=0;
 function avImg(o={},{size=76,view='bust',pose='rest',expr,cls='',blank=false}={}){
   const c=avCfg(o);if(blank)Object.assign(c,{eyes:'-',mouth:'-',brows:'none'});   // a plain head, to show hair on
   const opts={view,size,pose,expr};let src=A3&&A3.cachedSnapshot(c,opts),attr='';
-  if(!src){src=faceSwatch(c.head,c,size*2);if(A3){const id='s'+(++snapId);snapQ.push([id,c,opts]);attr=` data-snap="${id}"`}}
+  if(!src){if(A3fail)src=faceSwatch(c.head,c,size*2);else{src=SPIN;const id='s'+(++snapId);snapQ.push([id,c,opts]);attr=` data-snap="${id}"`}}   // queued even before the 3D code arrives
   return `<img class="avimg ${cls}" src="${src}"${attr} width="${size}" height="${size}" alt="" aria-hidden="true" draggable="false">`;
 }
 function pumpSnaps(){
@@ -472,7 +476,7 @@ const screens={
     return `<button ${open?`data-set="${slot}:${i}"`:'disabled class="locked"'} data-testid="avatar-option" aria-pressed="${S[slot]==i}" ${open?'':`aria-label="${name}, locked until ${UNLOCK[slot][i]} XP"`}>${art}<span>${name}</span>${open?'':`<span class="lockxp">${I(P.lock,12)}${UNLOCK[slot][i]} XP</span>`}</button>`};
   // eyes, eyebrows and smiles show just the feature; hair shows on a blank head with no hat
   const faceOpts=slot=>`<div class="opts feat">${OPTS[slot].map((x,i)=>optBtn(slot,i,`<img class="avimg feat" src="${featureSwatch(slot,x[0],112)}" width="56" height="56" alt="" aria-hidden="true">`)).join('')}</div>`;
-  const wearOpts=(slot,view)=>`<div class="opts">${OPTS[slot].map((x,i)=>optBtn(slot,i,A3?avImg(slot=='hair'?{hair:i,hat:0,beard:0,glasses:0}:slot=='beard'?{beard:i,hat:0,hair:0,glasses:0}:{[slot]:i},{size:56,view,blank:slot=='hair'||slot=='beard'}):`<span class="avph" aria-hidden="true"></span>`)).join('')}</div>`;
+  const wearOpts=(slot,view)=>`<div class="opts">${OPTS[slot].map((x,i)=>optBtn(slot,i,avImg(slot=='hair'?{hair:i,hat:0,beard:0,glasses:0}:slot=='beard'?{beard:i,hat:0,hair:0,glasses:0}:{[slot]:i},{size:56,view,blank:slot=='hair'||slot=='beard'}))).join('')}</div>`;
   const dots=(key,list,label,from=0,to=list.length)=>`<div class="swrow"><span class="small">${label}</span><div>${list.slice(from,to).map((v,j)=>{const i=j+from;return `<button data-set="${key}:${i}" data-testid="colour-${key}" aria-pressed="${S[key]==i}" aria-label="${label}: ${v[1]}" style="--c:${v[2]}"></button>`}).join('')}</div></div>`;
   let body='';
   const sub=t=>`<h2 class="eyebrow avsub">${t}</h2>`;
@@ -482,7 +486,7 @@ const screens={
   if(k=='outfit')body=sub('Outfits')+wearOpts('outfit','body')+`<div class="swatches">${dots('topc',CLOTH,'Top')}${dots('botc',CLOTH,'Trousers')}</div><p class="small">Costumes like the Santa suit and Wizard robe come in their own colours.</p>`;
   if(k=='hats')body=sub('Hats')+wearOpts('hat','head')+`<div class="swatches">${dots('hatc',CLOTH,'Hat colour')}</div>`;
   return back('profile','Profile')+head('Unlocked with XP','Your avatar')+
-  `<div class="avstage3d"><div class="av3d" id="av3d">${A3?'':`<div class="av3d-wait">${avImg({},{size:120})}<span class="small">Loading your 3D avatar…</span></div>`}</div>
+  `<div class="avstage3d"><div class="av3d" id="av3d">${A3?'':A3fail?`<div class="av3d-wait">${avImg({},{size:120})}</div>`:`<div class="av3d-wait"><span class="spin" role="status" aria-label="Loading your avatar"></span></div>`}</div>
     <button class="avdice" data-act="avRandom" aria-label="Random look">${I(P.shuffle,20,2)}</button></div>`+
   (nextUp?`<div class="avxp" data-testid="xp-note"><div class="rowb"><span class="small"><b>${S.xp}</b> / ${nextUp[0]} XP</span><span class="small">Next: <b>${LOOKS[nextUp[1]][nextUp[2]]}</b></span></div>
     <div class="xpbar" role="progressbar" aria-label="XP toward your next avatar unlock" aria-valuemin="${prevXp}" aria-valuemax="${nextUp[0]}" aria-valuenow="${S.xp}"><i style="width:${pct}%"></i></div></div>`
@@ -510,7 +514,7 @@ const dialogs={
 const TAB_OF={history:'history',session:'history',progress:'progress',achievements:'achievements',profile:'profile',reminders:'profile',avatar:'profile'};
 const TABS={home:['Home','home'],history:['History','history'],progress:['Progress','chart'],achievements:['Achievements','trophy'],profile:['Profile','user']};
 function render(){
-  snapQ=[];
+  snapQ=snapQ.filter(j=>!$('screen').querySelector(`img[data-snap="${j[0]}"]`));
   $('screen').innerHTML=screens[S.screen]();
   const cur=TAB_OF[S.screen]||'home',tabs=$('tabs'),keys=Object.keys(TABS);
   if(!tabs.firstChild)tabs.innerHTML='<span class="ind" aria-hidden="true"></span>'+keys.map(k=>`<button data-go="${k}" data-testid="nav-${k}">${k=='profile'?'<span class="tabav"></span>':I(P[TABS[k][1]],22)}${TABS[k][0]}</button>`).join('');
