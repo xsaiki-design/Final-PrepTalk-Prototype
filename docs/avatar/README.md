@@ -35,7 +35,8 @@ Then run `npm run dev` and open `/dev/avatar-sheet.html?compare` to check the re
 - Named materials: `skin`, `shirt`, `trousers`, `shoeUpper`, `shoeSole`, `face`.
 - Arms and mittens are one seamless shape (Blender metaballs), so the thumb blends into the palm with no wrist joint. Sleeves continue the shoulder line, and each trouser leg is a single tube with a soft turned-up hem and a front crease. Sneaker soles have tread.
 - Outfits are modelled in the same script as `outfit_<id>_*` meshes (hoodie, blazer, Santa suit, wizard robe; long sleeves come from `sleeveLong`). They are hidden by default, and the app shows the chosen set and hides the base pieces it covers. Each outfit stays at or under about 40,000 triangles. Check them with `/dev/avatar-outfits.html`.
-- Faces: 18 eye styles, 18 mouths, 6 eyebrow styles, 4 cheek options, 8 face extras (stickers and marks) and 18 ready-made faces, all drawn in `face2d.js`.
+- Faces: 18 eye styles, 18 mouths and 6 eyebrow styles, drawn in `face2d.js`. Cheeks and face extras were removed. The editor's tabs are Eyes (with eyebrows, glasses and head colour), Hair (with facial hair), Smiles, Outfits and Hats; eyes, eyebrows and smiles show on their own, and hair on a blank head.
+- Fitted hats: the beanie, cap, bucket hat, top hat and wizard hat are built at runtime by casting rays at the head mesh and laying the fabric a set distance above it, so the head never pokes through. Check every hat from four angles with `/dev/avatar-hats.html`.
 - Rig: `root > hips > spine > head`, `spine > shoulder.L/R > hand.L/R`, `hips > thigh.L/R > shin.L/R > foot.L/R`. Meshes are bone-parented, so each part moves rigidly like a vinyl toy. At load time the bones become axis-aligned pivots, so poses are simple rotations. Raised arms lift and stretch slightly, toy-style.
 - About 39,800 triangles in total. The `.glb` is about 900 KB and loads lazily.
 
