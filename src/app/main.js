@@ -125,7 +125,7 @@ const openLooks=()=>Object.keys(UNLOCK).flatMap(k=>UNLOCK[k].map((x,i)=>isOpen(k
 const CHALLENGES=[
  {title:'Quick-fire topic',text:'Do a Quick practice on a random topic.',test:s=>s.type=='prompt',start:{type:'prompt'}},
  {title:'Face the questions',text:'Finish a practice with Q&A practice turned on.',test:s=>s.qa,start:{qa:1}},
- {title:'Lights, camera, talk',text:'Record a practice with video on.',test:s=>s.video,start:{video:1}},
+ {title:'Show and tell',text:'Walk us through something in a Project demonstration.',test:s=>s.type=='demo',start:{type:'demo'}},
  {title:'Team effort',text:'Practise as a group of 2 or more presenters.',test:s=>s.group>1,start:{group:1}},
  {title:'Pitch perfect',text:'Score 80 or more on a project pitch.',test:s=>s.type=='pitch'&&s.score>=80,start:{type:'pitch'}}];
 const CH_XP=30;
@@ -138,7 +138,7 @@ const S={screen:'home',name:'Eiqan Ahmed',xp:420,streak:2,reviews:3,type:null,le
   sessions:[sess('Final research talk','research','Jun 26',77,8,true),sess('Capstone group pitch','pitch','Jun 24',79,6,true,{group:3,qa:true}),sess('App walkthrough','demo','Jun 22',76,5,true),sess('Team demo rehearsal','demo','Jun 20',74,8,false,{group:2}),sess('Thesis update','research','Jun 18',72,10),sess('Startup pitch v2','pitch','Jun 17',81,4,true),
    sess('Methods section','research','Jun 15',68,6),sess('Thesis Q&A run','research','Jun 14',70,8,false,{qa:true}),sess('Startup pitch v1','pitch','Jun 12',74,4),sess('Sprint demo','demo','Jun 9',71,5),sess('Lit review dry run','research','Jun 3',62,7)],
   cur:null,from:'history',q:'',show:{research:true,pitch:true,demo:true,prompt:true},renaming:false,bonus:false,modal:null,pending:null,leaveOK:false,
-  editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'eyes',avHop:false,head:0,eyes:4,mouth:7,brows:0,hat:6,hair:0,beard:0,glasses:0,outfit:3,topc:0,botc:1,hatc:4,hairc:1,badgeDates:{},prompt:0,celebrate:[],chal:new Date().getDay()%5,chDone:false};
+  editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'eyes',avHop:false,head:5,eyes:4,mouth:7,brows:0,hat:6,hair:0,beard:0,glasses:0,outfit:3,topc:0,botc:1,hatc:4,hairc:1,badgeDates:{},prompt:0,celebrate:[],chal:new Date().getDay()%5,chDone:false};
 
 // Badges: one challenge each, with its own emblem shape, colour and mark.
 const BADGES=[
@@ -195,23 +195,24 @@ function pumpSnaps(){
   requestAnimationFrame(step);
 }
 /* The avatar's voice. Character brief: the friend in the front row. They've sat through a lot of talks,
-   they're on your side, and they're a little dry. They notice small things and don't gush; their warmth
-   shows in paying attention, not in exclamation marks.
-   Rules: at most one "!" per screen (usually none). Specifics, not adjectives. Never quote metric names.
-   About 12 words. No fake feelings. Honest about bad runs. Compare people with themselves.
-   Some moments get a nod and no words. The feedback cards stay neutral: the avatar reacts, it doesn't grade. */
+   they're on your side, and they get a little excited when you do well. They notice small things; their
+   warmth shows in paying attention first, and a bit of cheer second.
+   Rules: at most one "!" per line, on about half the lines (good news gets one, bad runs rarely do).
+   Specifics, not adjectives. Never quote metric names. About 12 words. No fake feelings. Honest about
+   bad runs. Compare people with themselves. Some moments get a nod and no words.
+   The feedback cards stay neutral: the avatar reacts, it doesn't grade. */
 const SAY={
- first:['First {kind} on record. Now there’s something to beat.','Nothing to compare this {kind} to yet. Next time there will be.','New one for you. Decent place to start.','Your first {kind}. The next one gets measured against it.'],
- better:['Up {d} points on your last {kind}.','{D} points better than last time. Noticed.','That beat your last {kind} by {d}.','Last {kind} was {p}. This one was {v}.','Tighter than last time. Up {d}.'],
+ first:['First {kind} on record. Now there’s something to beat!','Nothing to compare this {kind} to yet. Next time there will be.','New one for you. Good place to start!','Your first {kind}! The next one gets measured against it.'],
+ better:['Up {d} points on your last {kind}!','{D} points better than last time. Noticed!','That beat your last {kind} by {d}.','Last {kind} was {p}. This one was {v}!','Tighter than last time. Up {d}!'],
  worse:['Down {d} from your last {kind}. The start still held up.','A bit behind last time. It happens.','{D} points under last time. Same talk tomorrow?','Last time was {p}. This was {v}. One off day.'],
- even:['Same score as last time. Steady.','Right where you were last time.','Level with your last {kind}. Consistent.'],
- rough:['That one got away from you a bit. Same talk again?','Rough one. The opening was fine, though.','Not your best run. Everyone has those.','Shaky in the middle. Worth one more go.'],
- again:['Second time through this one. The tricky bit went smoother.','Same talk again. You sounded surer of it.','You’ve done this one before. It shows in the pace.','Back to this talk. Fewer stumbles this time.'],
- group:['Handoffs were quicker than I expected.','You all told one story. That’s the hard part.','Nobody talked over anybody. Rarer than you’d think.','Sounded like a group that had practised together.'],
- notice:{research:['You stated the question in your first sentence.','You asked the room a question. People look up for that.','You paused after the main finding. It landed.'],
-  pitch:['You got to the point in 15 seconds. Nice.','You backed the main benefit with a number.','The pause before the ask helped.'],
-  demo:['You said what the demo would show before starting.','You named each step as you went. Easy to follow.','Steps one to three moved at a good clip.'],
-  prompt:['You started talking within three seconds.','You kept going without long stops.','You finished right around your planned length.']}};
+ even:['Same score as last time. Steady!','Right where you were last time.','Level with your last {kind}. Consistent!'],
+ rough:['That one got away from you a bit. Same talk again?','Rough one. The opening was fine, though.','Not your best run. Everyone has those.','Shaky in the middle. Worth one more go!'],
+ again:['Second time through this one. The tricky bit went smoother!','Same talk again. You sounded surer of it.','You’ve done this one before. It shows in the pace!','Back to this talk. Fewer stumbles this time!'],
+ group:['Handoffs were quicker than I expected!','You all told one story. That’s the hard part.','Nobody talked over anybody. Rarer than you’d think!','Sounded like a group that had practised together.'],
+ notice:{research:['You stated the question in your first sentence!','You asked the room a question. People look up for that.','You paused after the main finding. It landed!'],
+  pitch:['You got to the point in 15 seconds. Nice!','You backed the main benefit with a number.','The pause before the ask really helped!'],
+  demo:['You said what the demo would show before starting!','You named each step as you went. Easy to follow.','Steps one to three moved at a good clip!'],
+  prompt:['You started talking within three seconds. Bold!','You kept going without long stops.','You finished right around your planned length!']}};
 const KIND={research:'research talk',pitch:'pitch',demo:'demo',prompt:'quick practice'};
 const lookName=(k,i)=>(LOOKS[k][i]+({glasses:' glasses',hair:' hair',eyes:' eyes',mouth:' mouth',brows:' eyebrows'}[k]||'')).toLowerCase();
 const NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
@@ -231,18 +232,18 @@ function sayFor(s){
 const avSpot=({pose,face:fc,line},id)=>`<div class="avreact ${pose}" data-testid="${id}" data-pose="${pose}">${avImg({},{size:72,view:'full',pose,expr:{grin:'happy',flat:'flat'}[fc]||'neutral'})}${line?`<p class="bubble">${line}</p>`:'<span class="sr-only">Your avatar gives a thumbs up.</span>'}</div>`;
 // Home and History: a greeting that notices your streak, and what your history says about you.
 const cap1=w=>w[0].toUpperCase()+w.slice(1);
-const sayHome=()=>S.streak>=2?{pose:'wave',face:'soft',line:`${cap1(word(S.streak))} days in a row. Today makes ${word(S.streak+1)}.`}:{pose:'wave',face:'soft',line:'Pick a talk. I’ll be in the front row.'};
+const sayHome=()=>S.streak>=2?{pose:'wave',face:'soft',line:`${cap1(word(S.streak))} days in a row. Today makes ${word(S.streak+1)}!`}:{pose:'wave',face:'soft',line:'Pick a talk. I’ll be in the front row!'};
 const PLURAL={research:'research talks',pitch:'pitches',demo:'demos',prompt:'quick practices'};
 const sayHistory=()=>{const by={};S.sessions.forEach(x=>(by[x.type]=by[x.type]||[]).push(x.score));
   const best=Object.entries(by).filter(([,v])=>v.length>1).sort((a,b)=>b[1].reduce((x,y)=>x+y)/b[1].length-a[1].reduce((x,y)=>x+y)/a[1].length)[0];
-  return {pose:'idle',face:'soft',line:`${cap1(word(S.sessions.length))} practices so far.${best?` Your ${PLURAL[best[0]]} score highest.`:''}`}};
+  return {pose:'idle',face:'soft',line:`${cap1(word(S.sessions.length))} practices so far.${best?` Your ${PLURAL[best[0]]} score highest!`:''}`}};
 // Progress and Achievements: one line about you over time, or what's next.
 const sayProgress=()=>{const ss=S.sessions,first=ss.at(-1),last=ss[0],d=last.score-first.score;
-  return S.streak>=2&&ss.length%2==0?{pose:'wave',face:'soft',line:`${(w=>w[0].toUpperCase()+w.slice(1))(word(S.streak))} days in a row. That’s how it gets easy.`}
-   :d>0?{pose:'cheer',face:'grin',line:`Your latest practice beat your first by ${word(d)} points.`}:{pose:'idle',face:'soft',line:'Your first practice is still the one to beat. Not for long.'}};
+  return S.streak>=2&&ss.length%2==0?{pose:'wave',face:'soft',line:`${(w=>w[0].toUpperCase()+w.slice(1))(word(S.streak))} days in a row. That’s how it gets easy!`}
+   :d>0?{pose:'cheer',face:'grin',line:`Your latest practice beat your first by ${word(d)} points!`}:{pose:'idle',face:'soft',line:'Your first practice is still the one to beat. Not for long.'}};
 const nextLook=()=>Object.keys(UNLOCK).flatMap(c=>UNLOCK[c].map((x,i)=>[x,c,i])).filter(([x])=>x>S.xp).sort((a,b)=>a[0]-b[0])[0];
 const sayAchieve=()=>{const nx=nextLook();if(!nx)return {pose:'cheer',face:'grin',line:'Everything’s unlocked. Now you’re just showing off.'};
-  const go=nx[0]-S.xp;return {pose:'wave',face:'soft',line:`${go} XP to the ${lookName(nx[1],nx[2])}. ${go<=60?'One more practice covers it.':'A few more practices.'}`}};
+  const go=nx[0]-S.xp;return {pose:'wave',face:'soft',line:`${go} XP to the ${lookName(nx[1],nx[2])}. ${go<=60?'One more practice covers it!':'A few more practices.'}`}};
 function lineChart(vals,labels,max,ticks,label,cols){   // cols: optional colour per point
   const n=vals.length,last=n-1,X=i=>52+i*(n>1?246/last:0),Y=v=>112-v/max*92;
   const pts=vals.map((v,i)=>X(i)+','+Y(v)).join(' ');
@@ -482,7 +483,7 @@ const screens={
   if(k=='hats')body=sub('Hats')+wearOpts('hat','head')+`<div class="swatches">${dots('hatc',CLOTH,'Hat colour')}</div>`;
   return back('profile','Profile')+head('Unlocked with XP','Your avatar')+
   `<div class="avstage3d"><div class="av3d" id="av3d">${A3?'':`<div class="av3d-wait">${avImg({},{size:120})}<span class="small">Loading your 3D avatar…</span></div>`}</div>
-    <button class="avdice" data-act="avRandom" aria-label="Random look">${I(P.shuffle,20,2)}</button><span class="avhint" aria-hidden="true">Drag to spin</span></div>`+
+    <button class="avdice" data-act="avRandom" aria-label="Random look">${I(P.shuffle,20,2)}</button></div>`+
   (nextUp?`<div class="avxp" data-testid="xp-note"><div class="rowb"><span class="small"><b>${S.xp}</b> / ${nextUp[0]} XP</span><span class="small">Next: <b>${LOOKS[nextUp[1]][nextUp[2]]}</b></span></div>
     <div class="xpbar" role="progressbar" aria-label="XP toward your next avatar unlock" aria-valuemin="${prevXp}" aria-valuemax="${nextUp[0]}" aria-valuenow="${S.xp}"><i style="width:${pct}%"></i></div></div>`
    :`<p class="small" data-testid="xp-note">You have <b>${S.xp} XP</b>. Everything is unlocked!</p>`)+
