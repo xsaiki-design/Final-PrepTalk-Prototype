@@ -231,3 +231,15 @@ export function faceSwatch(head, face, px = 112) {
   g.save(); g.translate(px * .06, px * .04); drawFace(g, px * .88, face); g.restore();
   const url = c.toDataURL(); swatchCache.set(key, url); return url;
 }
+
+// Just one feature (eyes, eyebrows or mouth), large and centred on a clear background, for option tiles. Cached.
+export function featureSwatch(part, id, px = 112) {
+  const key = part + id + px;
+  if (swatchCache.has(key)) return swatchCache.get(key);
+  const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
+  const f = { eyes: '-', brows: 'none', mouth: '-', cheeks: 'none', [part]: id }, sc = part === 'mouth' ? 3.2 : 1.9, S = px * sc;
+  // centre the chosen feature: eyes sit .03 above the layout centre, brows .16 above, the mouth .165 below
+  const cy = px / 2 + (part === 'eyes' ? .03 : part === 'brows' ? .16 : -.168) * S;
+  drawFace(g, px, f, { scale: sc, cy });
+  const url = c.toDataURL(); swatchCache.set(key, url); return url;
+}

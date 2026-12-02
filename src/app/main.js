@@ -1,8 +1,8 @@
 import './app.css';
 import {hooks} from '../testing/hooks.js';
 import {initTestingTriggers} from '../testing/activation.js';
-import {HEADS,BOLD_HEADS,CLOTH,HAIRC,OPTS,PRESETS} from './avatar/catalog.js';
-import {faceSwatch} from './avatar/face2d.js';
+import {HEADS,BOLD_HEADS,CLOTH,HAIRC,OPTS} from './avatar/catalog.js';
+import {faceSwatch,featureSwatch} from './avatar/face2d.js';
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -113,19 +113,19 @@ const HOW={
 const WEEKS=['Jun 5','Jun 12','Jun 19','Jun 26'];
 // Avatar: every choice is an index into OPTS (catalog.js). Option names, and the XP each look needs.
 const LOOKS=Object.fromEntries(Object.entries(OPTS).map(([k,v])=>[k,v.map(x=>x[1])]));
-const AV_SLOTS={face:['eyes','mouth','brows','cheeks','marks','makeup'],head:['hat','hair','beard','glasses','mask'],outfit:['outfit']};
+const AV_SLOTS={eyes:['eyes','brows','glasses'],hair:['hair','beard'],smiles:['mouth','makeup'],outfit:['outfit'],hats:['hat','mask']};
 const TAB_OF_SLOT=Object.fromEntries(Object.entries(AV_SLOTS).flatMap(([t,ks])=>ks.map(k=>[k,t])));
 // Levels: XP needed to reach each one, and what it unlocks.
 const LEVELS=[0,100,250,450,700,1000];
 // Avatar looks unlock one by one with XP (index matches LOOKS); colours are always free.
 const UNLOCK=Object.fromEntries(Object.entries(OPTS).map(([k,v])=>[k,v.map(x=>x[2])]));
 const isOpen=(k,i)=>S.xp>=UNLOCK[k][i];
-const openLooks=()=>Object.keys(UNLOCK).flatMap(k=>UNLOCK[k].map((x,i)=>isOpen(k,i)?k+i:null)).filter(Boolean);
+const openLooks=()=>Object.keys(UNLOCK).flatMap(k=>UNLOCK[k].map((x,i)=>isOpen(k,i)?k+':'+i:null)).filter(Boolean);
 // Daily challenges: one a day, +30 XP when a finished practice meets it. start presets the practice.
 const CHALLENGES=[
  {title:'Quick-fire topic',text:'Do a Quick practice on a random topic.',test:s=>s.type=='prompt',start:{type:'prompt'}},
  {title:'Face the questions',text:'Finish a practice with Q&A practice turned on.',test:s=>s.qa,start:{qa:1}},
- {title:'Lights, camera, talk',text:'Record a practice with video on.',test:s=>s.video,start:{video:1}},
+ {title:'Show and tell',text:'Walk us through something in a Project demonstration.',test:s=>s.type=='demo',start:{type:'demo'}},
  {title:'Team effort',text:'Practise as a group of 2 or more presenters.',test:s=>s.group>1,start:{group:1}},
  {title:'Pitch perfect',text:'Score 80 or more on a project pitch.',test:s=>s.type=='pitch'&&s.score>=80,start:{type:'pitch'}}];
 const CH_XP=30;
@@ -138,7 +138,7 @@ const S={screen:'home',name:'Eiqan Ahmed',xp:420,streak:2,reviews:3,type:null,le
   sessions:[sess('Final research talk','research','Jun 26',77,8,true),sess('Capstone group pitch','pitch','Jun 24',79,6,true,{group:3,qa:true}),sess('App walkthrough','demo','Jun 22',76,5,true),sess('Team demo rehearsal','demo','Jun 20',74,8,false,{group:2}),sess('Thesis update','research','Jun 18',72,10),sess('Startup pitch v2','pitch','Jun 17',81,4,true),
    sess('Methods section','research','Jun 15',68,6),sess('Thesis Q&A run','research','Jun 14',70,8,false,{qa:true}),sess('Startup pitch v1','pitch','Jun 12',74,4),sess('Sprint demo','demo','Jun 9',71,5),sess('Lit review dry run','research','Jun 3',62,7)],
   cur:null,from:'history',q:'',show:{research:true,pitch:true,demo:true,prompt:true},renaming:false,bonus:false,modal:null,pending:null,leaveOK:false,
-  editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'face',avHop:false,head:0,eyes:0,mouth:0,brows:1,cheeks:0,marks:0,makeup:0,mask:0,hat:0,hair:0,beard:0,glasses:0,outfit:0,topc:0,botc:1,hatc:4,hairc:1,badgeDates:{},prompt:0,celebrate:[],chal:new Date().getDay()%5,chDone:false};
+  editName:false,rem:{freq:'off',day:'Monday',time:'10:00'},avTab:'eyes',avHop:false,head:5,eyes:4,mouth:7,brows:0,makeup:0,mask:0,hat:6,hair:0,beard:0,glasses:0,outfit:3,topc:0,botc:1,hatc:4,hairc:1,badgeDates:{},prompt:0,celebrate:[],chal:new Date().getDay()%5,chDone:false};
 
 // Badges: one challenge each, with its own emblem shape, colour and mark.
 const BADGES=[
@@ -173,7 +173,7 @@ function badgeArt(b,size){
 }
 // The avatar as a config for the drawing code. o overrides any choice by index.
 const avCfg=(o={})=>{const v={...S,...o},id=k=>OPTS[k][v[k]][0];
-  return {head:HEADS[v.head][2],eyes:id('eyes'),mouth:id('mouth'),brows:id('brows'),cheeks:id('cheeks'),marks:id('marks'),makeup:id('makeup'),mask:id('mask'),hat:id('hat'),hair:id('hair'),beard:id('beard'),glasses:id('glasses'),outfit:id('outfit'),
+  return {head:HEADS[v.head][2],eyes:id('eyes'),mouth:id('mouth'),brows:id('brows'),cheeks:'none',marks:'none',makeup:id('makeup'),mask:id('mask'),hat:id('hat'),hair:id('hair'),beard:id('beard'),glasses:id('glasses'),outfit:id('outfit'),
    topColor:CLOTH[v.topc][2],bottomColor:CLOTH[v.botc][2],hatColor:CLOTH[v.hatc][2],hairColor:HAIRC[v.hairc][2]}};
 // The 3D module (Three.js) loads in the background. Until it arrives, a flat face stands in.
 let A3=null;
@@ -181,8 +181,9 @@ const loadA3=()=>import('./avatar/avatar3d.js').then(async m=>{await m.init();A3
 // A still image of the avatar. view: bust, head, body or full. 3D renders that aren't cached yet
 // show the flat face first and are filled in one per frame, so screens never stall.
 let snapQ=[],snapBusy=false,snapId=0;
-function avImg(o={},{size=76,view='bust',pose='rest',expr,cls=''}={}){
-  const c=avCfg(o),opts={view,size,pose,expr};let src=A3&&A3.cachedSnapshot(c,opts),attr='';
+function avImg(o={},{size=76,view='bust',pose='rest',expr,cls='',blank=false}={}){
+  const c=avCfg(o);if(blank)Object.assign(c,{eyes:'-',mouth:'-',brows:'none'});   // a plain head, to show hair on
+  const opts={view,size,pose,expr};let src=A3&&A3.cachedSnapshot(c,opts),attr='';
   if(!src){src=faceSwatch(c.head,c,size*2);if(A3){const id='s'+(++snapId);snapQ.push([id,c,opts]);attr=` data-snap="${id}"`}}
   return `<img class="avimg ${cls}" src="${src}"${attr} width="${size}" height="${size}" alt="" aria-hidden="true" draggable="false">`;
 }
@@ -194,23 +195,24 @@ function pumpSnaps(){
   requestAnimationFrame(step);
 }
 /* The avatar's voice. Character brief: the friend in the front row. They've sat through a lot of talks,
-   they're on your side, and they're a little dry. They notice small things and don't gush; their warmth
-   shows in paying attention, not in exclamation marks.
-   Rules: at most one "!" per screen (usually none). Specifics, not adjectives. Never quote metric names.
-   About 12 words. No fake feelings. Honest about bad runs. Compare people with themselves.
-   Some moments get a nod and no words. The feedback cards stay neutral: the avatar reacts, it doesn't grade. */
+   they're on your side, and they get a little excited when you do well. They notice small things; their
+   warmth shows in paying attention first, and a bit of cheer second.
+   Rules: at most one "!" per line, on about half the lines (good news gets one, bad runs rarely do).
+   Specifics, not adjectives. Never quote metric names. About 12 words. No fake feelings. Honest about
+   bad runs. Compare people with themselves. Some moments get a nod and no words.
+   The feedback cards stay neutral: the avatar reacts, it doesn't grade. */
 const SAY={
- first:['First {kind} on record. Now there’s something to beat.','Nothing to compare this {kind} to yet. Next time there will be.','New one for you. Decent place to start.','Your first {kind}. The next one gets measured against it.'],
- better:['Up {d} points on your last {kind}.','{D} points better than last time. Noticed.','That beat your last {kind} by {d}.','Last {kind} was {p}. This one was {v}.','Tighter than last time. Up {d}.'],
+ first:['First {kind} on record. Now there’s something to beat!','Nothing to compare this {kind} to yet. Next time there will be.','New one for you. Good place to start!','Your first {kind}! The next one gets measured against it.'],
+ better:['Up {d} points on your last {kind}!','{D} points better than last time. Noticed!','That beat your last {kind} by {d}.','Last {kind} was {p}. This one was {v}!','Tighter than last time. Up {d}!'],
  worse:['Down {d} from your last {kind}. The start still held up.','A bit behind last time. It happens.','{D} points under last time. Same talk tomorrow?','Last time was {p}. This was {v}. One off day.'],
- even:['Same score as last time. Steady.','Right where you were last time.','Level with your last {kind}. Consistent.'],
- rough:['That one got away from you a bit. Same talk again?','Rough one. The opening was fine, though.','Not your best run. Everyone has those.','Shaky in the middle. Worth one more go.'],
- again:['Second time through this one. The tricky bit went smoother.','Same talk again. You sounded surer of it.','You’ve done this one before. It shows in the pace.','Back to this talk. Fewer stumbles this time.'],
- group:['Handoffs were quicker than I expected.','You all told one story. That’s the hard part.','Nobody talked over anybody. Rarer than you’d think.','Sounded like a group that had practised together.'],
- notice:{research:['You stated the question in your first sentence.','You asked the room a question. People look up for that.','You paused after the main finding. It landed.'],
-  pitch:['You got to the point in 15 seconds. Nice.','You backed the main benefit with a number.','The pause before the ask helped.'],
-  demo:['You said what the demo would show before starting.','You named each step as you went. Easy to follow.','Steps one to three moved at a good clip.'],
-  prompt:['You started talking within three seconds.','You kept going without long stops.','You finished right around your planned length.']}};
+ even:['Same score as last time. Steady!','Right where you were last time.','Level with your last {kind}. Consistent!'],
+ rough:['That one got away from you a bit. Same talk again?','Rough one. The opening was fine, though.','Not your best run. Everyone has those.','Shaky in the middle. Worth one more go!'],
+ again:['Second time through this one. The tricky bit went smoother!','Same talk again. You sounded surer of it.','You’ve done this one before. It shows in the pace!','Back to this talk. Fewer stumbles this time!'],
+ group:['Handoffs were quicker than I expected!','You all told one story. That’s the hard part.','Nobody talked over anybody. Rarer than you’d think!','Sounded like a group that had practised together.'],
+ notice:{research:['You stated the question in your first sentence!','You asked the room a question. People look up for that.','You paused after the main finding. It landed!'],
+  pitch:['You got to the point in 15 seconds. Nice!','You backed the main benefit with a number.','The pause before the ask really helped!'],
+  demo:['You said what the demo would show before starting!','You named each step as you went. Easy to follow.','Steps one to three moved at a good clip!'],
+  prompt:['You started talking within three seconds. Bold!','You kept going without long stops.','You finished right around your planned length!']}};
 const KIND={research:'research talk',pitch:'pitch',demo:'demo',prompt:'quick practice'};
 const lookName=(k,i)=>(LOOKS[k][i]+({glasses:' glasses',hair:' hair',eyes:' eyes',mouth:' mouth',brows:' eyebrows'}[k]||'')).toLowerCase();
 const NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
@@ -228,14 +230,21 @@ function sayFor(s){
   return {pose,face:fc,line:fill(pool[n%pool.length],{kind,d:Math.abs(d),p:prev?.score,v:s.score})};
 }
 const avSpot=({pose,face:fc,line},id)=>`<div class="avreact ${pose}" data-testid="${id}" data-pose="${pose}">${avImg({},{size:72,view:'full',pose,expr:{grin:'happy',flat:'flat'}[fc]||'neutral'})}${line?`<p class="bubble">${line}</p>`:'<span class="sr-only">Your avatar gives a thumbs up.</span>'}</div>`;
+// Home and History: a greeting that notices your streak, and what your history says about you.
+const cap1=w=>w[0].toUpperCase()+w.slice(1);
+const sayHome=()=>S.streak>=2?{pose:'wave',face:'soft',line:`${cap1(word(S.streak))} days in a row. Today makes ${word(S.streak+1)}!`}:{pose:'wave',face:'soft',line:'Pick a talk. I’ll be in the front row!'};
+const PLURAL={research:'research talks',pitch:'pitches',demo:'demos',prompt:'quick practices'};
+const sayHistory=()=>{const by={};S.sessions.forEach(x=>(by[x.type]=by[x.type]||[]).push(x.score));
+  const best=Object.entries(by).filter(([,v])=>v.length>1).sort((a,b)=>b[1].reduce((x,y)=>x+y)/b[1].length-a[1].reduce((x,y)=>x+y)/a[1].length)[0];
+  return {pose:'idle',face:'soft',line:`${cap1(word(S.sessions.length))} practices so far.${best?` Your ${PLURAL[best[0]]} score highest!`:''}`}};
 // Progress and Achievements: one line about you over time, or what's next.
 const sayProgress=()=>{const ss=S.sessions,first=ss.at(-1),last=ss[0],d=last.score-first.score;
-  return S.streak>=2&&ss.length%2==0?{pose:'wave',face:'soft',line:`${(w=>w[0].toUpperCase()+w.slice(1))(word(S.streak))} days in a row. That’s how it gets easy.`}
-   :d>0?{pose:'cheer',face:'grin',line:`Your latest practice beat your first by ${word(d)} points.`}:{pose:'idle',face:'soft',line:'Your first practice is still the one to beat. Not for long.'}};
+  return S.streak>=2&&ss.length%2==0?{pose:'wave',face:'soft',line:`${(w=>w[0].toUpperCase()+w.slice(1))(word(S.streak))} days in a row. That’s how it gets easy!`}
+   :d>0?{pose:'cheer',face:'grin',line:`Your latest practice beat your first by ${word(d)} points!`}:{pose:'idle',face:'soft',line:'Your first practice is still the one to beat. Not for long.'}};
 const nextLook=()=>Object.keys(UNLOCK).flatMap(c=>UNLOCK[c].map((x,i)=>[x,c,i])).filter(([x])=>x>S.xp).sort((a,b)=>a[0]-b[0])[0];
 const sayAchieve=()=>{const nx=nextLook();if(!nx)return {pose:'cheer',face:'grin',line:'Everything’s unlocked. Now you’re just showing off.'};
-  const go=nx[0]-S.xp;return {pose:'wave',face:'soft',line:`${go} XP to the ${lookName(nx[1],nx[2])}. ${go<=60?'One more practice covers it.':'A few more practices.'}`}};
-function lineChart(vals,labels,max,ticks,label){
+  const go=nx[0]-S.xp;return {pose:'wave',face:'soft',line:`${go} XP to the ${lookName(nx[1],nx[2])}. ${go<=60?'One more practice covers it!':'A few more practices.'}`}};
+function lineChart(vals,labels,max,ticks,label,cols){   // cols: optional colour per point
   const n=vals.length,last=n-1,X=i=>52+i*(n>1?246/last:0),Y=v=>112-v/max*92;
   const pts=vals.map((v,i)=>X(i)+','+Y(v)).join(' ');
   // Many points: every other x label, counted back from the newest so it always shows.
@@ -243,7 +252,7 @@ function lineChart(vals,labels,max,ticks,label){
   return `<svg class="chart" viewBox="0 0 320 142" role="img" aria-label="${label}: ${vals.map((v,i)=>labels[i]+' '+v).join(', ')}">`+
    ticks.map(t=>`<line class="grid" x1="34" x2="312" y1="${Y(t)}" y2="${Y(t)}"/><text class="ax" x="28" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('')+
    `<polygon class="area" points="${X(0)},112 ${pts} ${X(last)},112"/><polyline class="ln" fill="none" points="${pts}"/>`+
-   vals.map((v,i)=>`<circle class="dot${i==last?' last':''}" cx="${X(i)}" cy="${Y(v)}" r="4"/><text class="val${n>5?' sm':''}" x="${X(i)}" y="${Y(v)-11}" text-anchor="middle">${v}</text>${lab(i)?`<text class="ax" x="${X(i)}" y="132" text-anchor="middle">${labels[i]}</text>`:''}`).join('')+`</svg>`;
+   vals.map((v,i)=>`<circle class="dot${i==last?' last':''}" cx="${X(i)}" cy="${Y(v)}" r="${cols?5:4}"${cols?` style="fill:${cols[i]};stroke:${cols[i]}"`:''}/><text class="val${n>5?' sm':''}" x="${X(i)}" y="${Y(v)-11}" text-anchor="middle">${v}</text>${lab(i)?`<text class="ax" x="${X(i)}" y="132" text-anchor="middle">${labels[i]}</text>`:''}`).join('')+`</svg>`;
 }
 function barChart(vals){
   const X=i=>52+i*82,H=v=>v/3*78;
@@ -343,6 +352,7 @@ const screens={
      <h1>${first?'<span class="rise"><span>Ready to</span></span><span class="rise"><span>rehearse?</span></span>':'Ready to rehearse?'}</h1></div>
     <div class="stat${first?' fade':''}"><span class="num big">${S.streak}</span><span class="small">day streak</span></div></div>
    <p class="about${first?' fade':''}">PrepTalk helps you rehearse a talk out loud and shows you what to improve: your pace, filler words, pauses and more.</p>
+   <div class="${first?'fade':''}">${avSpot(sayHome(),'av-home')}</div>
    <div class="${first?'fade':''}">${xpBlock()}</div>
    <button class="btn primary" data-go="choose" data-testid="start-practice">${I(P.mic)}Start practice</button>
    ${chalCard()}
@@ -350,7 +360,7 @@ const screens={
    <div class="rows">${nrow({icon:'history',title:'Practice history',sub:`${S.sessions.length} sessions`,attr:'data-go="history"'})}${nrow({icon:'trophy',title:'Achievements',sub:`${BADGES.filter(won).length} of ${BADGES.length} badges`,attr:'data-go="achievements"'})}</div>`;
  },
  history(){
-  return head(`${S.sessions.length} sessions`,'Practice history')+
+  return head(`${S.sessions.length} sessions`,'Practice history')+avSpot(sayHistory(),'av-history')+
   `<div class="filters"><label class="search">${I(P.search)}<input id="histQ" type="search" placeholder="Search sessions" value="${esc(S.q)}" aria-label="Search sessions"></label>
    <div class="chips" role="group" aria-label="Filter by type">${Object.entries(T).map(([k,t])=>`<button data-act="toggleType" data-type="${k}" data-testid="filter-${k}" aria-pressed="${S.show[k]}"><span class="sw" style="--tone:var(--${t.tone})"></span>${t.short}</button>`).join('')}</div>
    <div class="seg" role="group" aria-label="Practice mode">${Object.entries(MODES).map(([k,[l]])=>`<button data-act="setMode" data-m="${k}" data-testid="mode-${k}" aria-pressed="${S.mode==k}">${l}</button>`).join('')}</div>
@@ -414,15 +424,17 @@ const screens={
   <div class="stack"><button class="btn primary" data-act="review" data-testid="review-feedback">See all my feedback</button><button class="btn" data-go="home">Done</button></div>`;
  },
  progress(){
+  const ss=[...S.sessions].reverse(),tone=t=>`var(--${T[t].tone})`,types=[...new Set(ss.map(x=>x.type))];
+  const MODE_COL={solo:'var(--sky)',group:'var(--berry)',qa:'var(--lav)'};
   return head('Past month','Your progress')+avSpot(sayProgress(),'av-progress')+
-  `<div class="hero" style="grid-template-columns:1fr 1fr;align-items:start">
-    <div class="head" style="gap:6px"><span class="num big">${S.sessions.length}</span><span class="small">practices so far</span></div>
-    <div class="stat"><span class="num big">${S.streak}</span><span class="small">day streak</span></div></div>
-  <section class="sec"><div class="rowb"><h2 class="eyebrow">Score at each practice</h2><span class="small">Out of 100</span></div>${(()=>{const ss=[...S.sessions].reverse();return lineChart(ss.map(s=>s.score),ss.map(s=>s.date),100,[0,50,100],'Score at each practice')})()}</section>
-  <section class="sec rule"><h2 class="eyebrow">Compare practice modes</h2><p class="small">Average score out of 100. Every mode uses the same scale, so you can compare them.</p><div>${Object.entries(MODES).filter(([k])=>k!='all').map(([k,[l,f]])=>{const ss=S.sessions.filter(f),avg=ss.length?Math.round(ss.reduce((a,x)=>a+x.score,0)/ss.length):'–';
-    return `<div class="kv" data-testid="compare-${k}"><span>${l}<span class="small"> · ${ss.length} practice${ss.length==1?'':'s'}</span></span><span class="num">${avg}</span></div>`}).join('')}</div></section>
-  <section class="sec rule"><h2 class="eyebrow">Change by skill this month</h2><div>${[['Delivery',6],['Message clarity',4],['Persuasiveness',5],['Timing and pacing',3],['Audience engagement',2]].map(([n,d])=>`<div class="kv"><span>${n}</span><span class="up">${I(P.up,16)}+${d}</span></div>`).join('')}</div></section>
-  <section class="sec rule"><h2 class="eyebrow">Practices each week</h2>${barChart([1,2,3,2])}</section>`;
+  `<div class="ptiles"><div class="ptile" style="--c:var(--sky)">${I(P.mic,20)}<span class="num big">${S.sessions.length}</span><span class="small">practices so far</span></div>
+    <div class="ptile" style="--c:var(--sun)">${I(P.flame,20)}<span class="num big">${S.streak}</span><span class="small">day streak</span></div></div>
+  <section class="sec"><div class="rowb"><h2 class="eyebrow">Score at each practice</h2><span class="small">Out of 100</span></div>${lineChart(ss.map(x=>x.score),ss.map(x=>x.date),100,[0,50,100],'Score at each practice',ss.map(x=>tone(x.type)))}
+   <div class="legend">${types.map(t=>`<span><i style="background:${tone(t)}"></i>${T[t].short}</span>`).join('')}</div></section>
+  <section class="sec rule"><h2 class="eyebrow">Compare practice modes</h2><p class="small">Average score out of 100. Every mode uses the same scale, so you can compare them.</p><div>${Object.entries(MODES).filter(([k])=>k!='all').map(([k,[l,f]])=>{const ms=S.sessions.filter(f),avg=ms.length?Math.round(ms.reduce((a,x)=>a+x.score,0)/ms.length):0;
+    return `<div class="mrow" data-testid="compare-${k}" style="--c:${MODE_COL[k]}"><div class="rowb"><span><b>${l}</b><span class="small"> · ${ms.length} practice${ms.length==1?'':'s'}</span></span><span class="num">${ms.length?avg:'–'}</span></div><div class="mbar"><i style="width:${avg}%"></i></div></div>`}).join('')}</div></section>
+  <section class="sec rule"><h2 class="eyebrow">Change by skill this month</h2><div>${[['Delivery',6],['Message clarity',4],['Persuasiveness',5],['Timing and pacing',3],['Audience engagement',2]].map(([n,d])=>`<div class="kv"><span>${n}</span><span class="uppill">${I(P.up,14)}+${d}</span></div>`).join('')}</div></section>
+  <section class="sec rule"><div class="rowb"><h2 class="eyebrow">Practices each week</h2><span class="small"><i class="wkey"></i>This week</span></div>${barChart([1,2,3,2])}</section>`;
  },
  achievements(){
   const L=lvlOf(S.xp),got=BADGES.filter(won).length;
@@ -458,24 +470,24 @@ const screens={
   const prevXp=Math.max(0,...Object.values(UNLOCK).flat().filter(x=>x<=S.xp)),pct=nextUp?Math.round((S.xp-prevXp)/(nextUp[0]-prevXp)*100):100;
   const optBtn=(slot,i,art)=>{const open=isOpen(slot,i),name=LOOKS[slot][i];
     return `<button ${open?`data-set="${slot}:${i}"`:'disabled class="locked"'} data-testid="avatar-option" aria-pressed="${S[slot]==i}" ${open?'':`aria-label="${name}, locked until ${UNLOCK[slot][i]} XP"`}>${art}<span>${name}</span>${open?'':`<span class="lockxp">${I(P.lock,12)}${UNLOCK[slot][i]} XP</span>`}</button>`};
-  const faceOpts=slot=>`<div class="opts">${OPTS[slot].map((x,i)=>{const c=avCfg({[slot]:i});return optBtn(slot,i,`<img class="avimg" src="${faceSwatch(c.head,c,112)}" width="56" height="56" alt="" aria-hidden="true">`)}).join('')}</div>`;
-  const wearOpts=(slot,view)=>`<div class="opts">${OPTS[slot].map((x,i)=>optBtn(slot,i,A3?avImg(slot=='hair'?{hair:i,hat:0}:{[slot]:i},{size:56,view}):`<span class="avph" aria-hidden="true"></span>`)).join('')}</div>`;
+  // eyes, eyebrows and smiles show just the feature; hair shows on a blank head with no hat
+  const faceOpts=slot=>`<div class="opts feat">${OPTS[slot].map((x,i)=>optBtn(slot,i,`<img class="avimg feat" src="${featureSwatch(slot,x[0],112)}" width="56" height="56" alt="" aria-hidden="true">`)).join('')}</div>`;
+  const wearOpts=(slot,view)=>`<div class="opts">${OPTS[slot].map((x,i)=>optBtn(slot,i,A3?avImg(slot=='hair'?{hair:i,hat:0,beard:0,glasses:0}:slot=='beard'?{beard:i,hat:0,hair:0,glasses:0}:{[slot]:i},{size:56,view,blank:slot=='hair'||slot=='beard'}):`<span class="avph" aria-hidden="true"></span>`)).join('')}</div>`;
   const dots=(key,list,label,from=0,to=list.length)=>`<div class="swrow"><span class="small">${label}</span><div>${list.slice(from,to).map((v,j)=>{const i=j+from;return `<button data-set="${key}:${i}" data-testid="colour-${key}" aria-pressed="${S[key]==i}" aria-label="${label}: ${v[1]}" style="--c:${v[2]}"></button>`}).join('')}</div></div>`;
   let body='';
-  if(k=='face')body=`<h2 class="eyebrow avsub">Ready-made faces</h2><div class="opts">${PRESETS.map(([n,p],i)=>{const on=Object.entries(p).every(([s2,id])=>OPTS[s2][S[s2]][0]==id);const c={...avCfg(),...p};
-     const need=Math.max(0,...Object.entries(p).map(([s2,id])=>UNLOCK[s2][OPTS[s2].findIndex(x=>x[0]==id)]));const open=S.xp>=need;
-     return `<button ${open?`data-act="facePreset" data-i="${i}"`:'disabled class="locked"'} aria-pressed="${on}" ${open?'':`aria-label="${n}, locked until ${need} XP"`}><img class="avimg" src="${faceSwatch(c.head,c,112)}" width="56" height="56" alt="" aria-hidden="true"><span>${n}</span>${open?'':`<span class="lockxp">${I(P.lock,12)}${need} XP</span>`}</button>`}).join('')}</div>
-    <h2 class="eyebrow avsub">Eyes</h2>${faceOpts('eyes')}<h2 class="eyebrow avsub">Mouth</h2>${faceOpts('mouth')}<h2 class="eyebrow avsub">Eyebrows</h2>${faceOpts('brows')}<h2 class="eyebrow avsub">Cheeks</h2>${faceOpts('cheeks')}<h2 class="eyebrow avsub">Extras</h2>${faceOpts('marks')}<h2 class="eyebrow avsub">Makeup</h2>${faceOpts('makeup')}`;
-  if(k=='colours')body=`<div class="swatches">${dots('head',HEADS,'Bold',0,BOLD_HEADS)}${dots('head',HEADS,'Natural',BOLD_HEADS)}${dots('topc',CLOTH,'Top')}${dots('botc',CLOTH,'Trousers')}${dots('hatc',CLOTH,'Hat')}${dots('hairc',HAIRC,'Hair')}</div>`;
-  if(k=='head')body=`<h2 class="eyebrow avsub">Hats</h2>${wearOpts('hat','head')}<h2 class="eyebrow avsub">Hair</h2>${wearOpts('hair','head')}<h2 class="eyebrow avsub">Facial hair</h2>${wearOpts('beard','head')}<h2 class="eyebrow avsub">Glasses</h2>${wearOpts('glasses','head')}<h2 class="eyebrow avsub">Masks</h2>${wearOpts('mask','head')}`;
-  if(k=='outfit')body=`<h2 class="eyebrow avsub">Outfits</h2>${wearOpts('outfit','body')}<p class="small">Costumes like the Santa suit and Wizard robe come in their own colours.</p>`;
+  const sub=t=>`<h2 class="eyebrow avsub">${t}</h2>`;
+  if(k=='eyes')body=sub('Eyes')+faceOpts('eyes')+sub('Eyebrows')+faceOpts('brows')+sub('Glasses')+wearOpts('glasses','head')+`<div class="swatches">${dots('head',HEADS,'Head: bold',0,BOLD_HEADS)}${dots('head',HEADS,'Head: natural',BOLD_HEADS)}</div>`;
+  if(k=='hair')body=sub('Hair')+wearOpts('hair','head')+sub('Facial hair')+wearOpts('beard','head')+`<div class="swatches">${dots('hairc',HAIRC,'Hair colour')}</div>`;
+  if(k=='smiles')body=sub('Smiles')+faceOpts('mouth')+sub('Makeup')+faceOpts('makeup');
+  if(k=='outfit')body=sub('Outfits')+wearOpts('outfit','body')+`<div class="swatches">${dots('topc',CLOTH,'Top')}${dots('botc',CLOTH,'Trousers')}</div><p class="small">Costumes like the Santa suit and Wizard robe come in their own colours.</p>`;
+  if(k=='hats')body=sub('Hats')+wearOpts('hat','head')+sub('Masks')+wearOpts('mask','head')+`<div class="swatches">${dots('hatc',CLOTH,'Hat colour')}</div>`;
   return back('profile','Profile')+head('Unlocked with XP','Your avatar')+
   `<div class="avstage3d"><div class="av3d" id="av3d">${A3?'':`<div class="av3d-wait">${avImg({},{size:120})}<span class="small">Loading your 3D avatar…</span></div>`}</div>
-    <button class="avdice" data-act="avRandom" aria-label="Random look">${I(P.shuffle,20,2)}</button><span class="avhint" aria-hidden="true">Drag to spin</span></div>`+
+    <button class="avdice" data-act="avRandom" aria-label="Random look">${I(P.shuffle,20,2)}</button></div>`+
   (nextUp?`<div class="avxp" data-testid="xp-note"><div class="rowb"><span class="small"><b>${S.xp}</b> / ${nextUp[0]} XP</span><span class="small">Next: <b>${LOOKS[nextUp[1]][nextUp[2]]}</b></span></div>
     <div class="xpbar" role="progressbar" aria-label="XP toward your next avatar unlock" aria-valuemin="${prevXp}" aria-valuemax="${nextUp[0]}" aria-valuenow="${S.xp}"><i style="width:${pct}%"></i></div></div>`
    :`<p class="small" data-testid="xp-note">You have <b>${S.xp} XP</b>. Everything is unlocked!</p>`)+
-  seg('avtab',k,[['face','Face'],['colours','Colours'],['head','Head'],['outfit','Outfit']],'What to change')+body+
+  seg('avtab',k,[['eyes','Eyes'],['hair','Hair'],['smiles','Smiles'],['outfit','Outfits'],['hats','Hats']],'What to change')+body+
   `<button class="btn primary" data-go="profile">Done</button>`;
  }
 };
@@ -547,9 +559,11 @@ function reward(change,into){
   const now=lvlOf(S.xp).n,star=`<span class="cel-star">${I(P.star,30,1.6)}</span>`;
   if(now>lv)into?into.push({title:`Level ${now} reached!`,text:`You unlocked ${LEVEL_REWARDS[now-1].charAt(0).toLowerCase()+LEVEL_REWARDS[now-1].slice(1)}.`,art:star})
     :toast(`Level ${now} reached · ${LEVEL_REWARDS[now-1]} unlocked`,true);
-  const fresh=openLooks().filter(x=>!looks.has(x)).map(x=>[x.slice(0,-1),+x.slice(-1)]);   // one card for all new looks
-  if(fresh.length){const [k,i]=fresh.at(-1),title=`New look${fresh.length>1?'s':''} unlocked: `+fresh.map(([c,j])=>LOOKS[c][j]).join(' and ');
-    into?into.push({title,text:'Your XP paid off. Try it on your avatar.',art:avImg({[k]:i},{size:52,view:k=='outfit'?'body':k=='eyes'?'bust':'head',cls:'round light'}),go:'avatar',goLabel:'Try it on',tab:TAB_OF_SLOT[k]||'face'}):toast(title,true)}
+  const fresh=openLooks().filter(x=>!looks.has(x)).map(x=>{const [k,i]=x.split(':');return [k,+i]});   // one card for all new looks
+  const order=['outfit','hat','hair','glasses','beard'],rank=c=>(order.indexOf(c)+1||9);fresh.sort((x,y)=>rank(x[0])-rank(y[0]));   // outfits first
+  const names=fresh.map(([c,j])=>LOOKS[c][j]),list=names.length>2?`${names[0]}, ${names[1]} and ${names.length-2} more`:names.join(' and ');
+  if(fresh.length){const [k,i]=fresh[0],title=`New look${fresh.length>1?'s':''} unlocked: `+list;
+    into?into.push({title,text:'Your XP paid off. Try it on your avatar.',art:avImg({[k]:i},{size:52,view:k=='outfit'?'body':k=='eyes'?'bust':'head',cls:'round light'}),go:'avatar',goLabel:'Try it on',tab:TAB_OF_SLOT[k]||'eyes'}):toast(title,true)}
   BADGES.filter(b=>won(b)&&!had.has(b.id)).forEach(b=>{S.badgeDates[b.id]='Today';into?into.push({title:'Badge unlocked: '+b.name,text:b.desc,art:badgeArt(b,52)}):toast('Badge unlocked: '+b.name,true)});
 }
 function tick(){ // pretend recording: bars move, clock runs. No microphone involved.
@@ -612,7 +626,6 @@ const acts={
  howScore(el){S.modal={kind:'howScore',id:el.dataset.skill};renderModal()},
  closeModal(){S.modal=null;renderModal()},
  scrim(){if(S.modal)acts.closeModal()},
- facePreset(el){Object.entries(PRESETS[+el.dataset.i][1]).forEach(([k,id])=>S[k]=OPTS[k].findIndex(x=>x[0]==id));S.avHop=true;keepScroll(render)},
  avRandom(){const pick=k=>{const ok=OPTS[k].map((x,i)=>i).filter(i=>isOpen(k,i));return ok[Math.floor(Math.random()*ok.length)]},rnd=n=>Math.floor(Math.random()*n);
   Object.keys(OPTS).forEach(k=>S[k]=pick(k));Object.assign(S,{head:rnd(HEADS.length),topc:rnd(CLOTH.length),botc:rnd(CLOTH.length),hatc:rnd(CLOTH.length),hairc:rnd(HAIRC.length)});
   S.avHop=true;keepScroll(render)}
