@@ -7,7 +7,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -123,9 +122,9 @@ const EXPRESSIONS = {
   focused: { eyes: 'bead', brows: 'angry', mouth: 'flat' }, nervous: { eyes: 'dot', brows: 'worried', mouth: 'wobble', sweat: true },
   surprised: { eyes: 'shiny', brows: 'raised', mouth: 'o' }, flat: { mouth: 'flat' }, sleepy: { eyes: 'sleepy', brows: 'none', mouth: 'flat' },
 };
-function paintFace(canvas, cfg, expression = 'neutral', blink = false) {
-  canvas.width = FACE_TEX.W; canvas.height = FACE_TEX.H;
-  const g = canvas.getContext('2d'); g.clearRect(0, 0, canvas.width, canvas.height);
+function paintFace(canvas, cfg, expression = 'neutral', blink = false, res = FACE_TEX.W) {
+  canvas.width = canvas.height = res;   // small pictures use a smaller face texture: same layout, scaled
+  const g = canvas.getContext('2d'); g.clearRect(0, 0, res, res); g.scale(res / FACE_TEX.W, res / FACE_TEX.H);
   drawFace(g, FACE_TEX.W, { ...cfg, ...(EXPRESSIONS[expression] || {}) }, { blink, ...FACE_TEX });
 }
 const raycaster = new THREE.Raycaster();
@@ -194,7 +193,8 @@ function addHair(g, id, c) {
    The head is a soft bun, not a sphere, so simple domes let its corners poke through. Fitted hats are
    built by casting rays at the real head mesh and laying the fabric a set distance above the surface.
    Shapes depend only on the (fixed) head, so each piece is built once and cached. */
-const FIT_CACHE = new Map(), DS = new Map();
+const FIT_CACHE = new Map(), DS = new Map(), RT = 32, RP = 64;
+let RADII = null;
 // fitted pieces are open shells: draw both faces so the inside of an edge never shows the head through it
 const both = m => { if (!DS.has(m)) { const c = m.clone(); c.side = THREE.DoubleSide; DS.set(m, c); } return DS.get(m); };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -202,8 +202,17 @@ function makeFit(acc, headMesh, root) {
   const C = root.localToWorld(new THREE.Vector3(0, HEAD.y, 0)), rc = new THREE.Raycaster();
   // the head surface in direction (theta from the top, phi around; phi 0 = front)
   const dir = (th, ph) => new THREE.Vector3(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph));
-  const hit = d => { rc.set(C.clone().addScaledVector(d, 4), d.clone().negate()); const h = rc.intersectObject(headMesh, false)[0];
-    return h ? h.point : C.clone().add(new THREE.Vector3(d.x * HEAD.a, d.y * (d.y > 0 ? HEAD.top : .42), d.z * HEAD.c)); };
+  const cast = d => { rc.set(C.clone().addScaledVector(d, 4), d.clone().negate()); const h = rc.intersectObject(headMesh, false)[0];
+    return h ? h.point.distanceTo(C) : new THREE.Vector3(d.x * HEAD.a, d.y * (d.y > 0 ? HEAD.top : .42), d.z * HEAD.c).length(); };
+  // The head's radius is measured once on a 32 x 64 grid of directions, then read back smoothly (bilinear):
+  // a few thousand ray casts in total instead of thousands per hat.
+  if (!RADII) { RADII = []; for (let i = 0; i <= RT; i++) for (let j = 0; j < RP; j++) RADII.push(cast(dir(i / RT * 2.4, j / RP * Math.PI * 2))); }
+  const hit = d => {
+    const th = Math.min(2.4, Math.acos(Math.max(-1, Math.min(1, d.y)))) / 2.4 * RT, ph = ((Math.atan2(d.x, d.z) / (Math.PI * 2)) % 1 + 1) % 1 * RP;
+    const i = Math.min(RT - 1, Math.floor(th)), j = Math.floor(ph) % RP, u = th - i, v = ph - Math.floor(ph), R = (a, b) => RADII[a * RP + (b % RP)];
+    const rad = (R(i, j) * (1 - v) + R(i, j + 1) * v) * (1 - u) + (R(i + 1, j) * (1 - v) + R(i + 1, j + 1) * v) * u;
+    return C.clone().addScaledVector(d, rad);
+  };
   // the polar angle where the surface reaches height y (world) in direction phi
   const thetaAt = (y, ph) => { let a = 0, b = 2.4; for (let k = 0; k < 18; k++) { const m = (a + b) / 2; hit(dir(m, ph)).y > y ? a = m : b = m; } return (a + b) / 2; };
   const local = v => acc.worldToLocal(v.clone());
@@ -408,7 +417,8 @@ function makeScene(renderer, { bg = null, shadow = 2048 } = {}) {
   if (bg) scene.background = bg;
   scene.add(new THREE.HemisphereLight('#FFEBD6', '#CCD3DE', .75));
   const key = new THREE.DirectionalLight('#FFF0DE', 2.0); key.position.set(-2.4, 4.6, 4); key.castShadow = true;
-  key.shadow.mapSize.set(shadow, shadow); Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: .5, far: 15 });
+  if (!shadow) key.castShadow = false;
+  key.shadow.mapSize.set(shadow || 1, shadow || 1); Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: .5, far: 15 });
   key.shadow.bias = -.0008; key.shadow.normalBias = .045; key.shadow.radius = 8; key.shadow.blurSamples = 16; scene.add(key);
   const rim = new THREE.DirectionalLight('#FFFFFF', .9); rim.position.set(2.5, 3, -4); scene.add(rim);
   const fill = new THREE.DirectionalLight('#F4F0FF', .35); fill.position.set(3, 1.5, 3); scene.add(fill);
@@ -443,8 +453,8 @@ class ContactShadow {
     renderer.setRenderTarget(old.tgt); renderer.setClearAlpha(old.alpha); scene.background = old.bg; scene.overrideMaterial = old.ov; this.plane.visible = true;
   }
 }
-function faceTexture(cfg, expr, blink, canvas = document.createElement('canvas')) {
-  paintFace(canvas, cfg, expr, blink); const t = new THREE.CanvasTexture(canvas); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+function faceTexture(cfg, expr, blink, canvas = document.createElement('canvas'), res) {
+  paintFace(canvas, cfg, expr, blink, res); const t = new THREE.CanvasTexture(canvas); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 const _box = new THREE.Box3(), _size = new THREE.Vector3(), _ctr = new THREE.Vector3();
 function frame(cam, obj, margin = 1.12, extra, skip) {
@@ -457,6 +467,14 @@ function frame(cam, obj, margin = 1.12, extra, skip) {
 
 /* ---------------- offscreen renderer shared by snapshots and full views */
 let OFF = null;
+// Small pictures (tiles, speech-bubble avatars) skip shadow maps and the contact shadow: invisible at that size, and the costliest part.
+let OFF_S = null;
+function offSmall() {
+  if (OFF_S) return OFF_S;
+  const canvas = document.createElement('canvas'), renderer = makeRenderer(canvas, true); renderer.shadowMap.enabled = false;
+  OFF_S = { canvas, renderer, scene: makeScene(renderer, { shadow: 0 }), cam: new THREE.PerspectiveCamera(24, 1, .05, 50), small: true };
+  return OFF_S;
+}
 function off() {
   if (OFF) return OFF;
   const canvas = document.createElement('canvas'), renderer = makeRenderer(canvas, true);
@@ -469,7 +487,7 @@ function placeAndRender(o, av, { w, h, ao, bg, setCam }) {
   o.renderer.setPixelRatio(dpr * ss); o.renderer.setSize(w, h, false); o.cam.aspect = w / h; o.cam.updateProjectionMatrix();
   setCam(o.cam);
   o.scene.background = bg ? new THREE.Color(bg).multiplyScalar(bg.toUpperCase() === '#FFFFFF' ? 9 : 1) : null;
-  o.contact.update(o.renderer, o.scene);
+  if (o.contact) o.contact.update(o.renderer, o.scene);
   if (ao) {
     const comp = msaaComposer(o.renderer, w, h, dpr * ss);
     comp.addPass(new RenderPass(o.scene, o.cam));
@@ -502,7 +520,7 @@ export function snapshot(cfg, { view = 'bust', size = 96, pose = 'idle', expr } 
   const pz = pose === 'rest' ? 'idle' : pose;
   const key = snapKey(cfg, { view, size, pose, expr });
   if (snapCache.has(key)) return snapCache.get(key);
-  const o = off(), tex = faceTexture(cfg, expr || POSES[pz]?.face || 'neutral', false), av = build(cfg, tex);
+  const small = size <= 128, o = small ? offSmall() : off(), tex = faceTexture(cfg, expr || POSES[pz]?.face || 'neutral', false, undefined, small ? 512 : FACE_TEX.W), av = build(cfg, tex);
   applyPose(av, pz); av.root.rotation.y = view === 'body' ? -.3 : -.22; o.scene.add(av.root); av.root.updateMatrixWorld(true);
   const url = placeAndRender(o, av, { w: size, h: size, ao: false, setCam: cam => {
     if (view === 'head') frame(cam, av.P.head, 1.1);
@@ -535,10 +553,11 @@ function initStage() {
   gr.addColorStop(0, '#FFFBF0'); gr.addColorStop(.6, '#F7F0E1'); gr.addColorStop(1, '#ECE4D3'); g.fillStyle = gr; g.fillRect(0, 0, 8, 256);
   const bg = new THREE.CanvasTexture(bgC); bg.colorSpace = THREE.SRGBColorSpace;
   const scene = makeScene(renderer), cam = new THREE.PerspectiveCamera(24, 1, .05, 50), contact = new ContactShadow(); scene.add(contact.plane); void bg;
-  const controls = new OrbitControls(cam, canvas); controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = .08; controls.rotateSpeed = .8;
-  const faceCanvas = document.createElement('canvas'), faceTex = faceTexture({ eyes: 'bead', mouth: 'smile', brows: 'soft', cheeks: 'blush' }, 'neutral', false, faceCanvas);
+  const faceCanvas = document.createElement('canvas'), faceTex = faceTexture({ eyes: 'bead', mouth: 'smile', brows: 'soft', cheeks: 'blush' }, 'neutral', false, faceCanvas, STAGE_FACE);
   onTap(canvas);
-  st = { canvas, renderer, scene, cam, contact, controls, composer: null, faceCanvas, faceTex, av: null, key: '', cfg: null,
+  // pause while the stage is scrolled out of view
+  if (typeof IntersectionObserver === 'function') new IntersectionObserver(es => { st.visible = es[0].isIntersecting; }).observe(canvas);
+  st = { visible: true, slow: 0, lite: false, canvas, renderer, scene, cam, contact, composer: null, faceCanvas, faceTex, av: null, key: '', cfg: null,
     pose: 'idle', expr: 'neutral', cur: {}, vel: {}, hopT: -1, blinkUntil: 0, nextBlink: 0, raf: 0, marks: [], playUntil: 0, w: 0, h: 0 };
 }
 // A tap on the stage (not a drag) makes the avatar react.
@@ -547,7 +566,15 @@ function onTap(canvas) {
   canvas.addEventListener('pointerdown', e => { x = e.clientX; y = e.clientY; t0 = performance.now(); });
   canvas.addEventListener('pointerup', e => { if (Math.hypot(e.clientX - x, e.clientY - y) < 6 && performance.now() - t0 < 350 && !reduce) { play(Math.random() < .5 ? 'cheer' : 'wave'); st.nextFidget = performance.now() + 9000; } });
 }
-function setFace(expr, blink = false) { paintFace(st.faceCanvas, st.cfg, expr, blink); st.faceTex.needsUpdate = true; }
+const STAGE_FACE = 1024;   // the face is ~100 px on screen; 1024 is plenty and keeps blinks cheap
+function setFace(expr, blink = false) { paintFace(st.faceCanvas, st.cfg, expr, blink, STAGE_FACE); st.faceTex.needsUpdate = true; }
+// Ambient occlusion is the costliest pass: slow devices (see loop) drop it and render at a lower pixel ratio.
+function makeComposer() {
+  const { w, h } = st; st.composer?.dispose(); st.composer = msaaComposer(st.renderer, w, h, st.renderer.getPixelRatio());
+  st.composer.addPass(new RenderPass(st.scene, st.cam));
+  if (!st.lite) { const gtao = new GTAOPass(st.scene, st.cam, w, h); gtao.blendIntensity = .8; gtao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.5, thickness: 1, scale: 1 }); st.composer.addPass(gtao); }
+  st.composer.addPass(new OutputPass());
+}
 // Put the live avatar into `el` (the same canvas is re-attached after the app re-renders the screen).
 export function mountStage(el, cfg, { hop = false } = {}) {
   if (!st) initStage();
@@ -555,10 +582,7 @@ export function mountStage(el, cfg, { hop = false } = {}) {
   const w = el.clientWidth || 300, h = el.clientHeight || 300;
   if (w !== st.w || h !== st.h) {
     st.w = w; st.h = h; st.renderer.setSize(w, h, false); st.cam.aspect = w / h; st.cam.updateProjectionMatrix();
-    st.composer?.dispose(); st.composer = msaaComposer(st.renderer, w, h, st.renderer.getPixelRatio());
-    st.composer.addPass(new RenderPass(st.scene, st.cam));
-    const gtao = new GTAOPass(st.scene, st.cam, w, h); gtao.blendIntensity = .8; gtao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.5, thickness: 1, scale: 1 });
-    st.composer.addPass(gtao); st.composer.addPass(new OutputPass());
+    makeComposer();
   }
   const key = JSON.stringify(cfg);
   if (key !== st.key || !st.av) {
@@ -568,11 +592,8 @@ export function mountStage(el, cfg, { hop = false } = {}) {
     // Fit the whole figure (hats included). The first time, start slightly turned; afterwards keep the
     // angle the user has spun to. Only turning is allowed: no tilt, zoom or pan.
     applyPose(st.av, 'idle'); st.av.root.updateMatrixWorld(true);
-    const az = st.framed ? st.controls.getAzimuthalAngle() : -.32;
-    st.controls.minPolarAngle = 0; st.controls.maxPolarAngle = Math.PI;
-    frame(st.cam, st.av.root, 1.18); st.controls.target.copy(_ctr);
-    st.cam.position.sub(_ctr).applyAxisAngle(new THREE.Vector3(0, 1, 0), az).add(_ctr); st.controls.update();
-    const pol = st.controls.getPolarAngle(); st.controls.minPolarAngle = st.controls.maxPolarAngle = pol; st.controls.update(); st.framed = true;
+    frame(st.cam, st.av.root, 1.18);   // a fixed camera, slightly turned (no drag to spin)
+    st.cam.position.sub(_ctr).applyAxisAngle(new THREE.Vector3(0, 1, 0), -.32).add(_ctr); st.cam.lookAt(_ctr);
     st.cur = {}; st.vel = {};
   }
   if (hop) play('hop');
@@ -592,7 +613,10 @@ const clock = new THREE.Clock();
 let lastFrame = 0, frameNo = 0;
 function loop(ts = 0) {
   if (!st.canvas.isConnected) { st.raf = 0; return; }
-  if (ts - lastFrame < 31) { st.raf = requestAnimationFrame(loop); return; }   // about 30 fps is plenty for a preview
+  if (ts - lastFrame < 31 || !st.visible) { st.raf = requestAnimationFrame(loop); return; }   // about 30 fps is plenty; nothing while off screen
+  // Struggling (under ~18 fps for a dozen frames)? Drop ambient occlusion and render fewer pixels.
+  st.slow = lastFrame && ts - lastFrame > 55 ? st.slow + 1 : Math.max(0, st.slow - 1);   // one stray slow frame (a tab switch) doesn't count
+  if (!st.lite && st.slow > 12) { st.lite = true; st.renderer.setPixelRatio(Math.min(1.25, window.devicePixelRatio || 1)); st.renderer.setSize(st.w, st.h, false); makeComposer(); }
   lastFrame = ts; frameNo++;
   const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime, now = performance.now(), av = st.av;
   if (st.playUntil && now > st.playUntil) { st.pose = 'idle'; st.playUntil = 0; st.expr = 'neutral'; setFace('neutral'); }
@@ -636,10 +660,9 @@ function loop(ts = 0) {
   av.root.position.y = (st.cur.rootY?.[0] || 0) + hy; av.root.scale.set(sx, sy, sx);
   if (now > st.nextBlink && st.expr !== 'happy') { setFace(st.expr, true); st.blinkUntil = now + 120; st.nextBlink = now + 3000 + Math.random() * 3000; }
   if (st.blinkUntil && now > st.blinkUntil) { st.blinkUntil = 0; setFace(st.expr); }
-  st.controls.update();
-  // Shadows only need recomputing while something moves (a pose change, a hop); otherwise twice a second.
+  // Shadows only need recomputing for big moves (a pose change, a hop); the idle sway is too small to show, so twice a second.
   const moving = st.playUntil || st.hopT > 0 || Object.values(st.vel).some(v => Math.abs(v[0]) + Math.abs(v[1]) + Math.abs(v[2]) > .01);
-  if (moving || frameNo % (reduce ? 15 : 3) === 1) { st.renderer.shadowMap.needsUpdate = true; st.contact.update(st.renderer, st.scene); }
+  if (moving || frameNo % 15 === 1) { st.renderer.shadowMap.needsUpdate = true; st.contact.update(st.renderer, st.scene); }
   st.composer.render();
   renderMarks(st.renderer, st.cam, av);
   st.raf = requestAnimationFrame(loop);
