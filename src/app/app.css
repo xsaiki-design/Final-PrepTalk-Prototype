@@ -439,12 +439,10 @@ ul.wins .k svg{flex:none;margin-top:4px}
 .avstage3d{position:relative;height:300px;border-radius:20px;overflow:hidden;border:1px solid var(--line);flex:none;touch-action:pan-y;
   background:radial-gradient(60% 55% at 50% 36%,#FFFBF0 0%,#F7F0E1 50%,#ECE4D3 100%)}
 .av3d{position:absolute;inset:0}
-.av3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:grab;touch-action:pan-y}
-.av3d canvas:active{cursor:grabbing}
+.av3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:pointer;touch-action:pan-y}
 .av3d-wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .avdice{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:12px;background:var(--sun);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);display:grid;place-items:center;color:var(--ink);padding:0}
 .avdice:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
-.avhint{position:absolute;left:10px;bottom:10px;font:700 11px/1 var(--sans);color:var(--mute);background:rgba(248,246,241,.85);padding:6px 9px;border-radius:999px;pointer-events:none}
 .avxp{display:flex;flex-direction:column;gap:8px}
 .avsub{margin:4px 0 -6px}
 .opts button .avimg{width:56px;height:56px}

@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Avatar Timing</title></head><body>
+<!-- Dev-only: times the 3D avatar's slow paths. Open /dev/avatar-perf.html -->
+<pre id="out"></pre><script type="module">
+import {init,snapshot,triangleCount} from '../src/app/avatar/avatar3d.js';
+import {OPTS,HEADS,CLOTH} from '../src/app/avatar/catalog.js';
+const T=[],t=(n,f)=>{const a=performance.now();const r=f();T.push(n+': '+Math.round(performance.now()-a)+' ms');return r};
+const a=performance.now();await init();T.push('init (load model): '+Math.round(performance.now()-a)+' ms');
+const base={head:HEADS[5][2],eyes:'wink',mouth:'tongue',brows:'none',cheeks:'none',marks:'none',hat:'santa',hair:'none',beard:'none',glasses:'none',outfit:'santa',topColor:CLOTH[0][2],bottomColor:CLOTH[1][2],hatColor:CLOTH[4][2],hairColor:'#5B3A26'};
+t('first snapshot 76px',()=>snapshot(base,{view:'full',size:76}));
+t('second snapshot (other pose)',()=>snapshot(base,{view:'full',size:72,pose:'wave'}));
+for(const h of OPTS.hat.map(x=>x[0]))t('hat '+h+' tile',()=>snapshot({...base,hat:h},{view:'head',size:56}));
+for(const h of ['beanie','cap','bucket','tophat','wizard'])t('hat '+h+' again',()=>snapshot({...base,hat:h,hatColor:'#123456'},{view:'head',size:56}));
+for(const o of OPTS.outfit.map(x=>x[0]))t('outfit '+o+' tile',()=>snapshot({...base,outfit:o},{view:'body',size:56}));
+for(let i=0;i<3;i++)t('build only (no render)',()=>triangleCount({...base,hat:'cap',topColor:'#'+i+'00000'}));
+T.push('triangles (default): '+Math.round(triangleCount(base)));
+document.getElementById('out').textContent=T.join('\n');window.__ready=true;
+</script></body></html>
