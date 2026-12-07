@@ -1,0 +1,62 @@
+// Browser check: group practice and Q&A practice. Run all checks with `npm run e2e` (see e2e/README.md).
+const BASE=process.env.URL||'http://localhost:5199/';
+const OUT_DIR=require('path').join(__dirname,'screenshots')+'/';require('fs').mkdirSync(OUT_DIR,{recursive:true});
+const {chromium}=require('playwright');
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+const URL=BASE,OUT=OUT_DIR;
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ const errs=[];p.on('pageerror',e=>errs.push(e.message));await p.goto(URL);
+ const shot=async(n,full)=>{await p.waitForTimeout(350);if(full){const h=await p.evaluate(()=>document.querySelector('#screen').scrollHeight);await p.setViewportSize({width:390,height:Math.min(h+150,3200)});await p.screenshot({path:OUT+n+'.png'});await p.setViewportSize({width:390,height:844})}else await p.screenshot({path:OUT+n+'.png'})};
+ // Group of 3 with Q&A
+ await p.click('[data-testid=start-practice]');await p.click('[data-testid=talk-pitch]');await p.waitForTimeout(300);
+ await p.click('[data-testid=group]');ok((await p.textContent('[data-testid=group-size]'))=='3','group defaults to 3 presenters');
+ await p.click('[aria-label="One presenter more"]');ok((await p.textContent('[data-testid=group-size]'))=='4','presenters can be changed (4)');
+ await p.click('[aria-label="One presenter fewer"]');
+ await p.click('[data-testid=qa-on]');ok(await p.isVisible('[data-testid=start-qa]')&&await p.isDisabled('[data-testid=start-qa]'),'Q&A on: Start Q&A replaces Finish (disabled until recording)');
+ await p.evaluate(()=>document.getElementById('screen').scrollTop=180);await shot('01-setup');
+ await p.click('[data-testid=record-button]');await p.waitForTimeout(400);
+ ok(await p.isDisabled('[data-testid=qa-off]')&&await p.isDisabled('[data-testid=group]'),'choices lock once recording starts');
+ ok(await p.locator('[data-testid=speaker]').count()==3,'three "speaking now" chips while recording');
+ await p.waitForTimeout(6800);
+ const pressed=await p.evaluate(()=>[...document.querySelectorAll('[data-testid=speaker]')].findIndex(b=>b.getAttribute('aria-pressed')=='true'));
+ ok(pressed==1,'speaker hands over automatically (now Presenter '+(pressed+1)+')');
+ await p.click('[data-testid=speaker] >> nth=2');const segs=await p.locator('#segline i').count();
+ ok(await p.getAttribute('[data-testid=speaker] >> nth=2','aria-pressed')=='true'&&segs>=2,'tapping a name corrects the speaker; timeline has '+segs+' coloured parts');
+ await p.waitForTimeout(1200);
+ const ph=await p.locator('.phone').boundingBox();await p.evaluate(()=>{const sc=document.getElementById('screen');sc.scrollTop=sc.scrollHeight});await p.waitForTimeout(200);await p.screenshot({path:OUT+'02-recording-group.png',clip:ph});
+ await p.click('[data-testid=start-qa]');await p.waitForTimeout(300);
+ ok((await p.textContent('[data-testid=qa-question]')).includes('Who would be your very first customer?'),'Start Q&A shows question 1 about the talk');
+ await p.waitForFunction(()=>{const e=document.querySelector('[data-testid=qa-question]');if(!e)return false;const y=e.getBoundingClientRect().top;const ok=window.__lastY===y;window.__lastY=y;return ok},null,{polling:150,timeout:5000}).catch(()=>{});   // let the smooth scroll settle
+ const qy=await p.locator('[data-testid=qa-question]').boundingBox();ok(qy.y>=0&&qy.y<500,'question card scrolled into view');
+ await p.screenshot({path:OUT+'03-qa.png',clip:ph});
+ await p.click('[data-testid=next-question]');await p.click('[data-testid=next-question]');
+ ok((await p.textContent('[data-testid=qa-question]')).includes('bigger company')&&await p.isVisible('[data-testid=finish-practice]'),'after question 3, Finish appears');
+ await p.click('[data-testid=finish-practice]');await p.waitForTimeout(1900);
+ while(await p.locator('[data-testid=celebrate-ok]').count())await p.click('[data-testid=celebrate-ok] >> nth=0');
+ const res=await p.textContent('#screen');
+ ok(/group grade/i.test(res)&&res.includes('Each presenter')&&res.includes('Presenter 3')&&res.includes('Cohesiveness')&&res.includes('Speaking balance')&&res.includes('Q&A'),'results: group grade, each presenter, cohesiveness, balance, Q&A');
+ ok((await p.textContent('[data-testid=compare]')).includes('last group practice (Capstone group pitch): +2'),'compared with the last group practice: '+(await p.textContent('[data-testid=compare]')));
+ await shot('04-results-group',true);
+ ok(await p.locator('[data-testid=pres-detail-1] .pskill').count()==0||!(await p.isVisible('[data-testid=pres-detail-1] .pskill')),'presenter feedback starts collapsed');
+ await p.click('[data-testid=pres-detail-1] summary');const pd=await p.textContent('[data-testid=pres-detail-1]');const n1=await p.locator('[data-testid=pres-detail-1] .pskill').count();
+ ok(n1>=3&&!pd.includes('Cohesiveness'),'Presenter 2 has '+n1+' skill scores with notes (no group-only skills)');
+ const sc=await p.$$eval('[data-testid=pres-detail-1] .pskill .num',e=>e.map(x=>x.textContent));const sc0=await p.evaluate(()=>{const d=document.querySelector('[data-testid=pres-detail-0]');d.open=true;return [...d.querySelectorAll('.pskill .num')].map(x=>x.textContent)});
+ ok(sc.join()!=sc0.join(),'presenters get different skill scores');
+ await p.locator('[data-testid=pres-detail-1]').scrollIntoViewIfNeeded();await p.screenshot({path:OUT+'08-presenter-detail.png'});
+ await p.click('[data-testid=review-feedback]');await p.waitForTimeout(300);const fb=await p.textContent('#screen');
+ ok(fb.includes('Who spoke when')&&fb.includes('Who would be your very first customer?')&&fb.includes('handoff'),'feedback: who spoke when, Q&A answers, cohesiveness notes');
+ await p.evaluate(()=>document.getElementById('screen').scrollTop=0);await shot('05-feedback-group',true);
+ // History filters and progress comparison
+ await p.click('[data-testid=nav-history]');await p.click('[data-testid=mode-group]');const hl=await p.textContent('#histList');
+ ok(hl.includes('Capstone group pitch')&&hl.includes('Team demo rehearsal')&&!hl.includes('Thesis update'),'history: Group filter');
+ await p.click('[data-testid=mode-qa]');const hq=await p.textContent('#histList');ok(hq.includes('Thesis Q&A run')&&hq.includes('Capstone group pitch')&&!hq.includes('Team demo'),'history: With Q&A filter');
+ await shot('06-history-qa');
+ await p.click('[data-testid=nav-progress]');const pr=await p.textContent('#screen');
+ ok(pr.includes('Compare practice modes')&&/Group · 3 practices/.test(pr)&&/With Q&A · 3 practices/.test(pr),'progress compares Solo / Group / With Q&A');
+ await p.evaluate(()=>document.getElementById('screen').scrollTop=520);await shot('07-progress-compare');
+ // Solo Q&A practice compares with last Q&A practice
+ await p.click('[data-testid=nav-home]');await p.click('[data-testid=start-practice]');await p.click('[data-testid=talk-research]');await p.click('[data-testid=solo]');await p.click('[data-testid=qa-on]');
+ await p.click('[data-testid=record-button]');await p.waitForTimeout(1100);await p.click('[data-testid=start-qa]');await p.click('[data-testid=next-question]');await p.click('[data-testid=next-question]');await p.click('[data-testid=finish-practice]');await p.waitForTimeout(1900);
+ ok((await p.textContent('[data-testid=compare]')).includes('last practice with Q&A'),'solo Q&A practice compares with the last Q&A practice');
+ ok(!(await p.textContent('#screen')).includes('Each presenter'),'solo practice has no presenter breakdown');
+ ok(errs.length==0,'no errors '+errs.join('|'));await b.close()})();
